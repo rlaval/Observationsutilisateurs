@@ -50,6 +50,13 @@ html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Segoe UI",Ro
 .ph.np{display:grid;place-items:center;color:#fff}.ph.np svg{width:28px;height:28px}
 .gc .gi{position:absolute;inset:0;display:grid;place-items:center;color:#fff;opacity:.92}.gc .gi svg{width:46px;height:46px}
 #lb .box.nophoto .x{color:#64748b;text-shadow:none}#lb .box.nophoto .info{padding-top:36px}
+#arch-btn{display:flex;align-items:center;gap:6px;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.14);color:#fff;border-radius:16px;padding:5px 12px;font-size:12px;font-weight:600;cursor:pointer}
+.box.wide{width:min(100%,760px)}
+#arch-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:6px}
+#arch-grid .gc{width:auto;height:150px}
+#arch-msg{text-align:center;color:#64748b;font-size:14px;padding:14px}
+#lb-go{margin-top:12px}
+@media(max-width:600px){#gsub{display:none}}
 .pm.ghost .ph{border-style:dashed;opacity:.8}.pm.ghost .tm{background:#f59e0b}
 /* fenêtres */
 .modal{position:fixed;inset:0;z-index:3000;display:none;align-items:flex-end;justify-content:center;background:rgba(8,12,24,.6);backdrop-filter:blur(4px)}
@@ -91,12 +98,12 @@ html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Segoe UI",Ro
   <button id="geo" style="background:#fff;color:#0f172a">Ma position</button><button id="pcancel" style="background:transparent;color:#fff;border:1px solid #fff">Annuler</button></div>
 <button id="cta"></button>
 
-<div id="gal"><div class="gh"><b>Galerie des observations</b><span id="gsub" style="opacity:.8"></span></div><div id="strip"></div></div>
+<div id="gal"><div class="gh"><b>Galerie des observations</b><span style="display:flex;align-items:center;gap:10px"><span id="gsub" style="opacity:.8"></span><button id="arch-btn"></button></span></div><div id="strip"></div></div>
 
 <div id="sheet" class="modal"><div class="box">
   <button class="x" id="sheet-x">&times;</button>
   <h2>Partagez le ciel</h2>
-  <p class="sub">Déplacez le repère sur la carte si besoin. Votre observation est publiée immédiatement pour toute la communauté. La photo est facultative.</p>
+  <p class="sub">Déplacez le repère sur la carte si besoin. Publiée immédiatement : visible 12 h sur la carte avec photo (5 h sans). Les photos rejoignent ensuite la galerie « Photos plus anciennes ».</p>
   <form id="f">
     <label class="drop"><input type="file" id="image" accept="image/*" hidden><span id="drop-t"><i id="drop-ic" style="display:block"></i><b>Ajouter une photo</b><small>Facultatif · vous pouvez aussi publier sans photo</small></span><img id="prev" alt="Aperçu"></label>
     <div class="lbl">Que voyez-vous ?</div><div id="types" class="types"></div>
@@ -107,10 +114,18 @@ html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Segoe UI",Ro
   </form>
 </div></div>
 
+<div id="arch" class="modal"><div class="box wide">
+  <button class="x" id="arch-x">&times;</button>
+  <h2>Photos plus anciennes</h2>
+  <p class="sub">Les photos restent consultables ici après leur retrait de la carte (60 derniers jours).</p>
+  <div id="arch-grid"></div><div id="arch-msg"></div>
+  <button class="go" id="arch-more" style="display:none">Charger plus de photos</button>
+</div></div>
+
 <div id="lb" class="modal"><div class="box">
   <button class="x" id="lb-x">&times;</button>
   <img id="lb-img" alt="Observation">
-  <div class="info"><span class="tag" id="lb-tag"></span><h3 id="lb-place"></h3><p id="lb-time"></p><p id="lb-details"></p></div>
+  <div class="info"><span class="tag" id="lb-tag"></span><h3 id="lb-place"></h3><p id="lb-time"></p><p id="lb-details"></p><button class="go" id="lb-go" style="display:none">Voir l'endroit sur la carte</button></div>
 </div></div>
 <div id="toast"></div>
 <div id="warn"></div>
@@ -138,7 +153,7 @@ html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Segoe UI",Ro
 <script type="module">
 window.__fbok=true;
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
-import { getFirestore, collection, addDoc, onSnapshot, query, where, serverTimestamp, Timestamp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+import { getFirestore, collection, addDoc, onSnapshot, query, where, serverTimestamp, Timestamp, getDocs, orderBy, limit, startAfter } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 
 const db = getFirestore(initializeApp({
   apiKey: "AIzaSyC8Oo1BeFUyu3rhxQeKALo06TxQtvBvifg",
@@ -173,6 +188,7 @@ const P = { // icônes filaires 24x24 (style Lucide)
  'grid':'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>',
  'locate':'<circle cx="12" cy="12" r="3"/><path d="M12 2v3"/><path d="M12 19v3"/><path d="M2 12h3"/><path d="M19 12h3"/>'
 };
+P.archive='<rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/>';
 const ic = n => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]||P.camera}</svg>`;
 // catégories : [icône, libellé, couleur]
 const G = {sun:['sunrise','Lever / coucher','#d97706'],winter:['mountain','Paysages d\'hiver','#4f6bed'],storm:['cloud-lightning','Orages & grêle','#8b5cf6'],rain:['cloud-rain','Pluie','#3b82f6'],snow:['snowflake','Neige & verglas','#06b6d4'],wind:['wind','Vent','#14b8a6'],fog:['cloud-fog','Brouillard','#94a3b8'],damage:['alert','Dégâts','#ef4444'],misc:['camera','Divers','#64748b']};
@@ -182,7 +198,7 @@ const T = {lever:['sunrise','Lever de soleil','sun'],coucher:['sunset','Coucher 
   pluie:['cloud-rain','Pluie','rain'],pluieIntense:['cloud-rain-wind','Pluie forte','rain'],inondation:['waves','Inondation','rain'],
   neige:['snowflake','Neige','snow'],neigeIntense:['cloud-snow','Neige forte','snow'],verglas:['thermometer','Verglas','snow'],
   ventFaible:['wind','Vent modéré','wind'],ventFort:['wind','Vent fort','wind'],brouillard:['cloud-fog','Brouillard','fog'],brouillardGivrant:['cloud-fog','Brouillard givrant','fog'],degats:['alert','Dégâts','damage']};
-$('logo').innerHTML=ic('cloud-sun');$('cta').innerHTML=ic('camera')+' Poster une observation';$('geo').innerHTML=ic('locate')+' Ma position';$('drop-ic').innerHTML=ic('camera');
+$('logo').innerHTML=ic('cloud-sun');$('cta').innerHTML=ic('camera')+' Poster une observation';$('geo').innerHTML=ic('locate')+' Ma position';$('drop-ic').innerHTML=ic('camera');$('arch-btn').innerHTML=ic('archive')+' Photos plus anciennes';
 
 const safeImg = s => typeof s==='string' && s.length<1200000 && /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(s) ? s : '';
 const hhmm = ts => new Date(ts).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
@@ -246,13 +262,17 @@ function openDetail(o){
   const tag=$('lb-tag'); tag.innerHTML=ic(T[o.type][0]); tag.append(T[o.type][1]); tag.style.background=g[2];
   $('lb-place').textContent=o.place||'Lieu non précisé';
   $('lb-time').textContent=`${new Date(o.ts).toLocaleString('fr-FR',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})} · ${ago(o.ts)}`;
-  $('lb-details').textContent=o.details; $('lb').style.display='flex';
+  $('lb-details').textContent=o.details;
+  const go=$('lb-go'); go.style.display=o.archived?'block':'none';
+  go.onclick=()=>{ $('lb').style.display='none'; $('arch').style.display='none'; map.flyTo([o.lat,o.lng],13,{duration:1});
+    if(tmp)tmp.remove(); tmp=L.marker([o.lat,o.lng],{icon:mkIcon(o,'new')}).on('click',()=>openDetail(o)).addTo(map); const mine=tmp; setTimeout(()=>mine.remove(),90000); };
+  $('lb').style.display='flex';
 }
 $('lb-x').onclick=()=>$('lb').style.display='none';
 $('lb').onclick=e=>{if(e.target===$('lb'))$('lb').style.display='none';};
 
 /* temps réel : seules les observations validées sont lisibles */
-onSnapshot(query(collection(db,'observations'),where('status','==','approved')),snap=>{
+onSnapshot(query(collection(db,'observations'),where('status','==','approved'),where('expiresAt','>',Timestamp.now())),snap=>{
   snap.docChanges().forEach(ch=>{
     const id=ch.doc.id;
     if(ch.type==='removed'){dropObs(id);return;}
@@ -262,7 +282,39 @@ onSnapshot(query(collection(db,'observations'),where('status','==','approved')),
     if(!first&&ch.type==='added'&&!ch.doc.metadata.hasPendingWrites) toast(`Nouvelle observation${o.place?' à '+o.place:''} !`);
   });
   first=false; refresh();
-});
+},err=>{console.error(err);toast('Chargement impossible : un index Firestore est peut-être à créer (voir la console du navigateur).');});
+
+/* ---------- Galerie des photos plus anciennes ---------- */
+const ARCHIVE_DAYS=60, PAGE=12; let archLast=null, archBusy=false, tmp=null;
+function mkCard(o){
+  const c=document.createElement('div'); c.className='gc';
+  if(o.img) c.style.backgroundImage=`url('${o.img}')`;
+  else {c.style.background=`linear-gradient(135deg,${G[T[o.type][2]][2]},#0f172a)`;const gi=document.createElement('div');gi.className='gi';gi.innerHTML=ic(T[o.type][0]);c.appendChild(gi);}
+  const t=document.createElement('span'); t.className='gt'; t.innerHTML=ic(T[o.type][0]); t.append(ago(o.ts));
+  const p=document.createElement('div'); p.className='gp'; p.textContent=o.place||T[o.type][1];
+  const s=document.createElement('small'); s.textContent=`${T[o.type][1]} · ${hhmm(o.ts)}`; p.appendChild(s);
+  c.append(t,p); c.onclick=()=>openDetail(o); return c;
+}
+async function loadArchive(reset){
+  if(archBusy)return; archBusy=true;
+  const grid=$('arch-grid'), more=$('arch-more'), msg=$('arch-msg');
+  if(reset){grid.innerHTML='';archLast=null;}
+  msg.textContent='Chargement…'; more.style.display='none';
+  try{
+    const c=[where('status','==','approved'),where('hasPhoto','==',true),where('expiresAt','<',Timestamp.now()),where('expiresAt','>',Timestamp.fromMillis(Date.now()-ARCHIVE_DAYS*864e5)),orderBy('expiresAt','desc'),limit(PAGE)];
+    if(archLast)c.push(startAfter(archLast));
+    const snap=await getDocs(query(collection(db,'observations'),...c));
+    snap.docs.forEach(d=>{const o=norm(d.id,d.data()); if(o){o.archived=true;grid.appendChild(mkCard(o));}});
+    if(snap.docs.length)archLast=snap.docs[snap.docs.length-1];
+    msg.textContent=grid.children.length?'':'Aucune photo plus ancienne pour le moment.';
+    more.style.display=snap.docs.length===PAGE?'block':'none';
+  }catch(err){console.error(err);msg.textContent="La galerie n'est pas encore activée : un index Firestore doit être créé (ouvrez la console du navigateur avec F12 et cliquez sur le lien proposé).";}
+  archBusy=false;
+}
+$('arch-btn').onclick=()=>{$('arch').style.display='flex'; if(!$('arch-grid').children.length)loadArchive(true);};
+$('arch-more').onclick=()=>loadArchive(false);
+$('arch-x').onclick=()=>$('arch').style.display='none';
+$('arch').onclick=e=>{if(e.target===$('arch'))$('arch').style.display='none';};
 
 /* ---------- Ajout d'une observation ---------- */
 /* Filtre de mots : modifiez cette liste à volonté (minuscules, sans accents) */
@@ -314,7 +366,7 @@ $('f').addEventListener('submit',async e=>{
     if(blocked(place)||blocked(details)){toast('Votre texte contient des termes non autorisés ou un lien. Merci de le reformuler.');btn.disabled=false;btn.textContent='Publier sur la carte';return;}
     let last=0;try{last=+localStorage.getItem('meteo_last')||0;}catch{}
     if(Date.now()-last<45000){toast('Merci de patienter quelques secondes entre deux publications.');btn.disabled=false;btn.textContent='Publier sur la carte';return;}
-    await addDoc(collection(db,'observations'),{place,type:selType,details,dateTime,lat,lng,imageData,status:'approved',createdAt:serverTimestamp(),expiresAt:Timestamp.fromDate(new Date(Date.now()+864e5))});
+    await addDoc(collection(db,'observations'),{place,type:selType,details,dateTime,lat,lng,imageData,status:'approved',createdAt:serverTimestamp(),hasPhoto:!!imageData,expiresAt:Timestamp.fromDate(new Date(Date.now()+(imageData?12:5)*36e5))});
     try{localStorage.setItem('meteo_last',String(Date.now()));}catch{}
     map.flyTo([lat,lng],Math.max(map.getZoom(),11),{duration:.8});
     e.target.reset();imageData=thumb='';selType='';$('prev').style.display='none';$('drop-t').style.display='';[...typesEl.children].forEach(x=>x.classList.remove('on'));
