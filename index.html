@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ciel en direct · observations météo collaboratives</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--ink:#0f172a;--glass:rgba(15,23,42,.72);--cta:linear-gradient(135deg,#ff9a00,#ff3d71)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff}
+#map{position:absolute;inset:0}
+.leaflet-top.leaflet-right{margin-top:112px}
+.leaflet-bar,.leaflet-control-layers{border:0!important;border-radius:14px!important;box-shadow:0 4px 16px rgba(0,0,0,.3)!important;overflow:hidden}
+.leaflet-bar a{width:36px!important;height:36px!important;line-height:36px!important}
+.leaflet-control-layers-expanded{padding:10px 14px!important;font-size:14px;color:#0f172a}
+.leaflet-container{background:#dbe7ef;font-family:inherit}
+#warn{position:fixed;z-index:6000;left:50%;top:120px;transform:translateX(-50%);display:none;background:#fff;color:#0f172a;padding:14px 18px;border-radius:14px;max-width:92vw;width:440px;font-size:14px;line-height:1.4;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.glass{background:var(--glass);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.12)}
+#top{position:absolute;z-index:1000;top:12px;left:12px;right:12px;padding:10px 16px;border-radius:16px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+#top h1{margin:0;font-size:18px;letter-spacing:.2px;display:flex;align-items:center;gap:9px}#logo{display:flex}#logo svg{width:26px;height:26px;color:#fbbf24}.ic{width:1.1em;height:1.1em;vertical-align:-.18em;flex:none}
+#top small{display:block;opacity:.8;font-size:12px;margin-top:2px}
+.live{display:inline-block;width:8px;height:8px;border-radius:50%;background:#22c55e;margin-right:6px;box-shadow:0 0 0 0 #22c55e;animation:pulse 1.8s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 9px transparent}100%{box-shadow:0 0 0 0 transparent}}
+#chips{position:absolute;z-index:1000;top:72px;left:12px;right:12px;display:flex;gap:8px;overflow-x:auto;padding:2px 0 6px;scrollbar-width:none}
+#chips button{flex:none;display:flex;align-items:center;gap:6px;border:1px solid rgba(255,255,255,.15);color:#fff;padding:7px 13px;border-radius:20px;font-size:13px;cursor:pointer;background:var(--glass);backdrop-filter:blur(10px)}
+#chips button.on{background:#fff;color:var(--ink);font-weight:700}
+#cta{position:absolute;z-index:1000;right:16px;bottom:200px;display:flex;align-items:center;gap:9px;border:0;border-radius:30px;padding:15px 22px;font-size:16px;font-weight:800;color:#fff;background:var(--cta);cursor:pointer;box-shadow:0 8px 24px rgba(255,61,113,.5);animation:bob 2.6s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-4px)}}
+#placing{position:absolute;z-index:1500;left:50%;top:118px;transform:translateX(-50%);display:none;padding:12px 16px;border-radius:16px;text-align:center;font-size:14px;width:min(92vw,420px)}
+#placing button{display:inline-flex;align-items:center;gap:6px;margin:8px 4px 0;padding:8px 14px;border-radius:20px;border:0;font-weight:700;cursor:pointer}
+#gal{position:absolute;z-index:1000;left:0;right:0;bottom:0;padding:34px 12px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(15,23,42,.9) 45%)}
+.gh{display:flex;justify-content:space-between;font-size:13px;margin:0 4px 8px;opacity:.95}
+#strip{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px;scroll-snap-type:x proximity}
+.gc{flex:none;width:150px;height:118px;border-radius:14px;background-size:cover;background-position:center;position:relative;cursor:pointer;scroll-snap-align:start;overflow:hidden;box-shadow:0 4px 14px rgba(0,0,0,.4);transition:transform .15s}
+.gc:hover{transform:translateY(-3px)}
+.gc::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 40%,rgba(0,0,0,.8))}
+.gc .gt{position:absolute;z-index:1;top:7px;left:7px;font-size:11px;display:flex;align-items:center;gap:5px;background:var(--glass);padding:3px 8px;border-radius:10px}
+.gc .gp{position:absolute;z-index:1;left:8px;right:8px;bottom:7px;font-size:12px;font-weight:600;line-height:1.2}
+.gc .gp small{display:block;font-weight:400;opacity:.85;margin-top:2px}
+.empty{padding:14px 10px;font-size:14px;opacity:.9}
+/* marqueurs photo */
+.pm{position:relative;width:64px;height:80px;cursor:pointer;transition:transform .2s}
+.pm:hover{transform:scale(1.14)}
+.pm.new{animation:pop .7s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{0%{transform:scale(0)}100%{transform:scale(1)}}
+.ph{width:60px;height:60px;margin:2px;border-radius:50%;border:3px solid #fff;background-size:cover;background-position:center;box-shadow:0 4px 12px rgba(0,0,0,.45),0 0 0 3px var(--c)}
+.em{position:absolute;top:-5px;right:-5px;width:27px;height:27px;display:grid;place-items:center;color:var(--c);background:#fff;border-radius:50%;box-shadow:0 2px 6px rgba(0,0,0,.35)}.em svg{width:15px;height:15px}
+.tm{position:absolute;top:56px;left:50%;transform:translateX(-50%);background:var(--c);color:#fff;font-size:11px;font-weight:800;padding:2px 8px;border-radius:10px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+.pm.ghost .ph{border-style:dashed;opacity:.8}.pm.ghost .tm{background:#f59e0b}
+/* fenêtres */
+.modal{position:fixed;inset:0;z-index:3000;display:none;align-items:flex-end;justify-content:center;background:rgba(8,12,24,.6);backdrop-filter:blur(4px)}
+.box{position:relative;background:#fff;color:var(--ink);width:min(100%,460px);max-height:94vh;overflow:auto;padding:20px;border-radius:24px 24px 0 0}
+@media(min-width:640px){.modal{align-items:center}.box{border-radius:24px}}
+.x{position:absolute;top:10px;right:14px;border:0;background:none;font-size:28px;cursor:pointer;color:#64748b}
+.box h2{margin:0 0 4px;font-size:22px}.sub{margin:0 0 14px;color:#64748b;font-size:13px}
+.drop{display:grid;place-items:center;min-height:130px;border:2px dashed #cbd5e1;border-radius:16px;text-align:center;cursor:pointer;color:#475569;overflow:hidden;background:#f8fafc;margin-bottom:6px}
+.drop span{padding:12px}.drop span svg{width:38px;height:38px;display:block;margin:0 auto 6px;color:#94a3b8}.drop b{font-size:15px;display:block}.drop small{font-size:12px}
+.drop img{display:none;width:100%;max-height:230px;object-fit:cover}
+.lbl{font-weight:700;font-size:13px;margin:12px 0 6px}
+.types{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.types button{border:2px solid #e2e8f0;background:#fff;border-radius:12px;padding:7px 2px;font-size:11px;cursor:pointer;color:var(--ink);line-height:1.2}
+.types button i{display:block;margin-bottom:3px}.types button i svg{width:24px;height:24px;color:#475569}.types button.on i svg{color:#ff3d71}
+.types button.on{border-color:#ff3d71;background:#fff1f4;font-weight:700}
+.box input,.box textarea{width:100%;margin-top:8px;padding:11px;border:1px solid #e2e8f0;border-radius:12px;font:inherit;font-size:14px;background:#f8fafc}
+.go{width:100%;margin-top:14px;padding:14px;border:0;border-radius:14px;background:var(--cta);color:#fff;font-size:16px;font-weight:800;cursor:pointer}
+.go:disabled{opacity:.5}.fine{text-align:center;font-size:12px;color:#64748b;margin:10px 0 0}
+#lb .box{padding:0;overflow:hidden}
+#lb-img{width:100%;max-height:60vh;object-fit:cover;display:block;background:#000}
+#lb .info{padding:16px 20px 20px}
+#lb .tag{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:12px;color:#fff;font-size:13px;font-weight:700}
+#lb h3{margin:10px 0 2px;font-size:20px}#lb p{margin:4px 0;color:#475569;font-size:14px}
+#lb .x{color:#fff;text-shadow:0 1px 4px #000;z-index:2}
+#toast{position:fixed;z-index:5000;top:20px;left:50%;transform:translateX(-50%) translateY(-120px);background:#fff;color:var(--ink);padding:12px 20px;border-radius:30px;font-weight:700;box-shadow:0 8px 30px rgba(0,0,0,.35);transition:transform .4s;max-width:92vw;text-align:center;font-size:14px}
+#toast.show{transform:translateX(-50%) translateY(0)}
+@media(max-width:600px){#top small{display:none}#cta{bottom:190px;right:12px;padding:13px 18px;font-size:15px}.types{grid-template-columns:repeat(4,1fr)}}
+</style>
+</head>
+<body>
+<div id="map"></div>
+
+<div id="top" class="glass">
+  <div><h1><span id="logo"></span>Ciel en direct</h1><small>Les observations météo de toute la communauté, en temps réel</small></div>
+  <div style="font-size:13px;text-align:right"><span class="live"></span><b id="cnt">0</b> observation(s)<br><span style="opacity:.75;font-size:11px">dernières 24 h</span></div>
+</div>
+<div id="chips"></div>
+<div id="placing" class="glass">Touchez la carte à l'endroit exact de votre observation<br>
+  <button id="geo" style="background:#fff;color:#0f172a">Ma position</button><button id="pcancel" style="background:transparent;color:#fff;border:1px solid #fff">Annuler</button></div>
+<button id="cta"></button>
+
+<div id="gal"><div class="gh"><b>Galerie des observations</b><span id="gsub" style="opacity:.8"></span></div><div id="strip"></div></div>
+
+<div id="sheet" class="modal"><div class="box">
+  <button class="x" id="sheet-x">&times;</button>
+  <h2>Partagez le ciel</h2>
+  <p class="sub">Déplacez le repère sur la carte si besoin. Votre photo est publiée immédiatement pour toute la communauté.</p>
+  <form id="f">
+    <label class="drop"><input type="file" id="image" accept="image/*" hidden><span id="drop-t"><i id="drop-ic" style="display:block"></i><b>Ajouter une photo</b><small>Prise sur le vif de préférence</small></span><img id="prev" alt="Aperçu"></label>
+    <div class="lbl">Que voyez-vous ?</div><div id="types" class="types"></div>
+    <input id="place" placeholder="Lieu (ex. Dourgne)" maxlength="100" required>
+    <textarea id="details" rows="2" placeholder="Un détail ? (taille des grêlons, rafales, visibilité…)" maxlength="800"></textarea>
+    <input type="datetime-local" id="dt" required>
+    <button class="go" id="go" type="submit">Publier sur la carte</button>
+  </form>
+</div></div>
+
+<div id="lb" class="modal"><div class="box">
+  <button class="x" id="lb-x">&times;</button>
+  <img id="lb-img" alt="Observation">
+  <div class="info"><span class="tag" id="lb-tag"></span><h3 id="lb-place"></h3><p id="lb-time"></p><p id="lb-details"></p></div>
+</div></div>
+<div id="toast"></div>
+<div id="warn"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+(function(){
+  var map=L.map('map',{zoomControl:false,minZoom:3,zoomSnap:.5}).setView([44.1523,2.4855],9);
+  var oa='© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
+  var E='https://server.arcgisonline.com/ArcGIS/rest/services/';
+  var base=L.tileLayer(E+'World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Imagery © Esri, Maxar, Earthstar Geographics'});
+  var sat=L.layerGroup([base,L.tileLayer(E+'Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxZoom:19})]).addTo(map);
+  var osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:oa});
+  // secours : si l'imagerie ne charge pas, bascule sur OpenStreetMap
+  var errs=0; base.on('tileerror',function(){ if(++errs===8&&map.hasLayer(sat)){map.removeLayer(sat);osm.addTo(map);} });
+  L.control.zoom({position:'topright'}).addTo(map);
+  L.control.scale({position:'bottomleft',imperial:false}).addTo(map);
+  window.map=map;
+  // avertissement si Firebase ne se charge pas (ex. fichier ouvert en double-clic)
+  var msg="<b>Connexion à la base impossible.</b><br>Ouvrez cette page depuis un hébergement HTTPS (Firebase Hosting, GitHub Pages, Netlify…) ou un serveur local, et non en double-cliquant sur le fichier : les observations ne peuvent pas se charger autrement.";
+  function warn(){var w=document.getElementById('warn');w.innerHTML=msg;w.style.display='block';w.onclick=function(){w.style.display='none';};}
+  if(location.protocol==='file:') warn(); else setTimeout(function(){if(!window.__fbok)warn();},7000);
+})();
+</script>
+<script type="module">
+window.__fbok=true;
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+import { getFirestore, collection, addDoc, onSnapshot, query, where, serverTimestamp, Timestamp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+
+const db = getFirestore(initializeApp({
+  apiKey: "AIzaSyC8Oo1BeFUyu3rhxQeKALo06TxQtvBvifg",
+  authDomain: "observations-86c29.firebaseapp.com",
+  projectId: "observations-86c29",
+  storageBucket: "observations-86c29.firebasestorage.app",
+  messagingSenderId: "579248122878",
+  appId: "1:579248122878:web:31e7b89407436d2716eeaf"
+}));
+const $ = id => document.getElementById(id);
+const CL='<path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/>';
+const SUN='<path d="M12 2v8"/><path d="m4.93 10.93 1.41 1.41"/><path d="M2 18h2"/><path d="M20 18h2"/><path d="m19.07 10.93-1.41 1.41"/><path d="M22 22H2"/><path d="M16 18a4 4 0 0 0-8 0"/>';
+const P = { // icônes filaires 24x24 (style Lucide)
+ 'cloud-lightning':'<path d="M6 16.326A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 .5 8.973"/><path d="m13 12-3 5h4l-3 5"/>',
+ 'cloud-hail':CL+'<path d="M16 14v2"/><path d="M8 14v2"/><path d="M12 16v2"/><path d="M16 20h.01"/><path d="M8 20h.01"/><path d="M12 22h.01"/>',
+ 'tornado':'<path d="M21 4H3"/><path d="M18 8H6"/><path d="M19 12H9"/><path d="M16 16h-6"/><path d="M11 20H9"/>',
+ 'cloud-rain':CL+'<path d="M16 14v6"/><path d="M8 14v6"/><path d="M12 16v6"/>',
+ 'cloud-rain-wind':CL+'<path d="m9.2 22 3-7"/><path d="m9 13-3 7"/><path d="m17 13-3 7"/>',
+ 'waves':'<path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/>',
+ 'snowflake':'<path d="M12 2v20"/><path d="M2 12h20"/><path d="m4.9 4.9 14.2 14.2"/><path d="M19.1 4.9 4.9 19.1"/>',
+ 'cloud-snow':CL+'<path d="M8 15h.01"/><path d="M8 19h.01"/><path d="M12 17h.01"/><path d="M12 21h.01"/><path d="M16 15h.01"/><path d="M16 19h.01"/>',
+ 'thermometer':'<path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/>',
+ 'wind':'<path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2"/><path d="M9.6 4.6A2 2 0 1 1 11 8H2"/><path d="M12.6 19.4A2 2 0 1 0 14 16H2"/>',
+ 'cloud-fog':CL+'<path d="M16 17H7"/><path d="M17 21H9"/>',
+ 'alert':'<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+ 'sunrise':SUN+'<path d="m8 6 4-4 4 4"/>',
+ 'sunset':SUN+'<path d="m16 6-4 4-4-4"/>',
+ 'mountain':'<path d="m8 3 4 8 5-5 5 15H2L8 3z"/><path d="M4.14 15.08c2.62-1.57 5.24-1.43 7.86.42 2.74 1.94 5.49 2 8.23.19"/>',
+ 'cloud':'<path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>',
+ 'cloud-sun':'<path d="M12 2v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="M20 12h2"/><path d="m19.07 4.93-1.41 1.41"/><path d="M15.947 12.65a4 4 0 0 0-5.925-4.128"/><path d="M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6Z"/>',
+ 'camera':'<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/>',
+ 'grid':'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>',
+ 'locate':'<circle cx="12" cy="12" r="3"/><path d="M12 2v3"/><path d="M12 19v3"/><path d="M2 12h3"/><path d="M19 12h3"/>'
+};
+const ic = n => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]||P.camera}</svg>`;
+// catégories : [icône, libellé, couleur]
+const G = {sun:['sunrise','Lever / coucher','#d97706'],winter:['mountain','Paysages d\'hiver','#4f6bed'],storm:['cloud-lightning','Orages & grêle','#8b5cf6'],rain:['cloud-rain','Pluie','#3b82f6'],snow:['snowflake','Neige & verglas','#06b6d4'],wind:['wind','Vent','#14b8a6'],fog:['cloud-fog','Brouillard','#94a3b8'],damage:['alert','Dégâts','#ef4444'],misc:['camera','Divers','#64748b']};
+// types : [icône, libellé, catégorie]
+const T = {lever:['sunrise','Lever de soleil','sun'],coucher:['sunset','Coucher de soleil','sun'],hiver:['mountain','Paysage d\'hiver','winter'],givre:['snowflake','Givre, gelée','winter'],ciel:['cloud','Ciel & nuages','misc'],divers:['camera','Divers','misc'],
+  orage:['cloud-lightning','Orage','storm'],orageFort:['cloud-lightning','Orage fort','storm'],grele:['cloud-hail','Grêle','storm'],greleIntense:['cloud-hail','Grêle intense','storm'],tornade:['tornado','Tornade / trombe','storm'],
+  pluie:['cloud-rain','Pluie','rain'],pluieIntense:['cloud-rain-wind','Pluie forte','rain'],inondation:['waves','Inondation','rain'],
+  neige:['snowflake','Neige','snow'],neigeIntense:['cloud-snow','Neige forte','snow'],verglas:['thermometer','Verglas','snow'],
+  ventFaible:['wind','Vent modéré','wind'],ventFort:['wind','Vent fort','wind'],brouillard:['cloud-fog','Brouillard','fog'],brouillardGivrant:['cloud-fog','Brouillard givrant','fog'],degats:['alert','Dégâts','damage']};
+$('logo').innerHTML=ic('cloud-sun');$('cta').innerHTML=ic('camera')+' Poster une observation';$('geo').innerHTML=ic('locate')+' Ma position';$('drop-ic').innerHTML=ic('camera');
+
+const safeImg = s => typeof s==='string' && s.length<1200000 && /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(s) ? s : '';
+const hhmm = ts => new Date(ts).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+const ago = ts => { const m=Math.round((Date.now()-ts)/60000); return m<1?"à l'instant":m<60?`il y a ${m} min`:m<1440?`il y a ${Math.round(m/60)} h`:new Date(ts).toLocaleDateString('fr-FR',{day:'numeric',month:'short'}); };
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),4500);}
+
+const map = window.map;
+
+/* ---------- Observations ---------- */
+const obs = new Map();
+let filter = 'all', first = true;
+
+function norm(id,o){
+  const lat=+o.lat,lng=+o.lng,img=safeImg(o.imageData||o.img); if(!Number.isFinite(lat)||!Number.isFinite(lng)||!img) return null;
+  return {id,lat,lng,img,type:T[o.type]?o.type:'divers',place:String(o.place||'').slice(0,100),details:String(o.details||'').slice(0,800),ts:Date.parse(o.dateTime)||o.ts||Date.now(),exp:o.expiresAt?.toDate?.()};
+}
+function mkIcon(o,cls=''){
+  const g=G[T[o.type][2]];
+  return L.divIcon({className:'',iconSize:[64,80],iconAnchor:[32,32],
+    html:`<div class="pm ${cls}" style="--c:${g[2]}"><div class="ph" style="background-image:url('${o.img}')"></div><span class="em">${ic(T[o.type][0])}</span><span class="tm">${cls.includes('ghost')?'En validation':hhmm(o.ts)}</span></div>`});
+}
+const match = o => filter==='all' || T[o.type][2]===filter;
+
+function addObs(o,isNew){
+  o.marker = L.marker([o.lat,o.lng],{icon:mkIcon(o,isNew?'new':''),riseOnHover:true}).on('click',()=>openDetail(o));
+  obs.set(o.id,o);
+}
+function dropObs(id){ const o=obs.get(id); if(o){o.marker.remove();obs.delete(id);} }
+
+function refresh(){
+  const all=[...obs.values()].filter(o=>!o.exp||o.exp>new Date()), shown=all.filter(match).sort((a,b)=>b.ts-a.ts);
+  for(const o of obs.values()) (all.includes(o)&&match(o)) ? o.marker.addTo(map) : o.marker.remove();
+  $('cnt').textContent = all.filter(o=>Date.now()-o.ts<864e5).length;
+  $('gsub').textContent = shown.length ? `${shown.length} photo(s) · touchez pour zoomer` : '';
+  const strip=$('strip'); strip.innerHTML='';
+  if(!shown.length){ strip.innerHTML='<div class="empty">Rien à signaler ici pour l\'instant… Soyez le premier à partager le ciel de votre région !</div>'; return; }
+  shown.forEach(o=>{
+    const c=document.createElement('div'); c.className='gc'; c.style.backgroundImage=`url('${o.img}')`;
+    const t=document.createElement('span'); t.className='gt'; t.innerHTML=ic(T[o.type][0]); t.append(ago(o.ts));
+    const p=document.createElement('div'); p.className='gp'; p.textContent=o.place||T[o.type][1];
+    const s=document.createElement('small'); s.textContent=`${T[o.type][1]} · ${hhmm(o.ts)}`; p.appendChild(s);
+    c.append(t,p); c.onclick=()=>{map.flyTo([o.lat,o.lng],Math.max(map.getZoom(),12),{duration:.8}); openDetail(o);};
+    strip.appendChild(c);
+  });
+}
+setInterval(refresh,60000);
+
+/* filtres */
+const chips=$('chips');
+[['all',ic('grid')+' Tout'],...Object.entries(G).map(([k,g])=>[k,ic(g[0])+' '+g[1]])].forEach(([k,l])=>{
+  const b=document.createElement('button'); b.innerHTML=l; if(k==='all')b.className='on';
+  b.onclick=()=>{filter=k;[...chips.children].forEach(x=>x.classList.toggle('on',x===b));refresh();};
+  chips.appendChild(b);
+});
+
+/* détail */
+function openDetail(o){
+  $('lb-img').src=o.img; const g=G[T[o.type][2]];
+  const tag=$('lb-tag'); tag.innerHTML=ic(T[o.type][0]); tag.append(T[o.type][1]); tag.style.background=g[2];
+  $('lb-place').textContent=o.place||'Lieu non précisé';
+  $('lb-time').textContent=`${new Date(o.ts).toLocaleString('fr-FR',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})} · ${ago(o.ts)}`;
+  $('lb-details').textContent=o.details; $('lb').style.display='flex';
+}
+$('lb-x').onclick=()=>$('lb').style.display='none';
+$('lb').onclick=e=>{if(e.target===$('lb'))$('lb').style.display='none';};
+
+/* temps réel : seules les observations validées sont lisibles */
+onSnapshot(query(collection(db,'observations'),where('status','==','approved')),snap=>{
+  snap.docChanges().forEach(ch=>{
+    const id=ch.doc.id;
+    if(ch.type==='removed'){dropObs(id);return;}
+    dropObs(id);
+    const o=norm(id,ch.doc.data()); if(!o)return;
+    addObs(o,!first&&ch.type==='added');
+    if(!first&&ch.type==='added'&&!ch.doc.metadata.hasPendingWrites) toast(`Nouvelle observation${o.place?' à '+o.place:''} !`);
+  });
+  first=false; refresh();
+});
+
+/* ---------- Ajout d'une observation ---------- */
+/* Filtre de mots : modifiez cette liste à volonté (minuscules, sans accents) */
+const BAD=['connard','connards','connasse','salope','salopes','pute','putes','putain','merde','encule','enculer','enculee','fdp','ntm','pd','batard','batards','nique','niquer','branleur','bite','couille','couilles','petasse','pedale','tapette','negre','bougnoule','youpin','raton','fuck','fucking','shit','bitch','nazi','porn','porno','xxx','sexe','viol','casino','viagra','bitcoin','crypto','escort'];
+function blocked(text){
+  const t=String(text||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  if(/https?:|www\.|\b[\w-]+\.(com|net|org|fr|ru|io|xyz|info|ly|me)\b|@\w|\b\d{2}[ .-]?\d{2}[ .-]?\d{2}[ .-]?\d{2}[ .-]?\d{2}\b/.test(t)) return true; // liens, e-mails, téléphones
+  const leet=t.replace(/@/g,'a').replace(/0/g,'o').replace(/1/g,'i').replace(/3/g,'e').replace(/\$/g,'s');
+  const words=leet.split(/[^a-z]+/).filter(Boolean), joined=words.join('');
+  return BAD.some(w=>words.includes(w)||(w.length>=6&&joined.includes(w)));
+}
+let pin=null, imageData='', thumb='', selType='', placing=false, placeEdited=false;
+const typesEl=$('types');
+Object.entries(T).forEach(([k,[e,l]])=>{const b=document.createElement('button');b.type='button';b.innerHTML=`<i>${ic(e)}</i>${l}`;b.onclick=()=>{selType=k;[...typesEl.children].forEach(x=>x.classList.toggle('on',x===b));};typesEl.appendChild(b);});
+$('place').addEventListener('input',()=>placeEdited=true);
+
+function compress(file,max,q){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>{const s=Math.min(1,max/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*s);c.height=Math.round(i.height*s);c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(i.src);res(c.toDataURL('image/jpeg',q));};i.onerror=rej;i.src=URL.createObjectURL(file);});}
+$('image').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;
+  try{imageData=await compress(f,1000,.7);thumb=await compress(f,140,.6);$('prev').src=imageData;$('prev').style.display='block';$('drop-t').style.display='none';}
+  catch{imageData='';toast('Image illisible, essayez une autre photo');}});
+
+async function geocode(ll){
+  if(placeEdited)return;
+  try{const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=12&accept-language=fr&lat=${ll.lat}&lon=${ll.lng}`);const a=(await r.json()).address||{};
+    if(!placeEdited)$('place').value=a.village||a.town||a.city||a.municipality||a.county||'';}catch{}
+}
+function startPlacing(){placing=true;$('placing').style.display='block';$('cta').style.display='none';}
+function stopPlacing(){placing=false;$('placing').style.display='none';$('cta').style.display='';}
+function setPin(ll){
+  stopPlacing(); if(pin)pin.remove();
+  pin=L.marker(ll,{draggable:true}).addTo(map).on('dragend',()=>geocode(pin.getLatLng()));
+  const n=new Date();n.setMinutes(n.getMinutes()-n.getTimezoneOffset());$('dt').value=n.toISOString().slice(0,16);
+  placeEdited=false;$('place').value='';geocode(ll);$('sheet').style.display='flex';
+}
+function closeSheet(keepPin){$('sheet').style.display='none';if(!keepPin&&pin){pin.remove();pin=null;}}
+$('cta').onclick=startPlacing;
+$('pcancel').onclick=stopPlacing;
+$('geo').onclick=()=>navigator.geolocation?navigator.geolocation.getCurrentPosition(p=>{const ll=L.latLng(p.coords.latitude,p.coords.longitude);map.setView(ll,13);setPin(ll);},()=>toast('Position indisponible : touchez la carte à la place'),{timeout:8000}):toast('Géolocalisation non supportée');
+map.on('click',e=>setPin(e.latlng));
+$('sheet-x').onclick=()=>closeSheet(false);
+$('sheet').onclick=e=>{if(e.target===$('sheet'))closeSheet(false);};
+
+$('f').addEventListener('submit',async e=>{
+  e.preventDefault();
+  if(!imageData)return toast('Ajoutez une photo');
+  if(!selType)return toast('Choisissez ce que vous observez');
+  const btn=$('go');btn.disabled=true;btn.textContent='Envoi…';
+  try{
+    const {lat,lng}=pin.getLatLng(), place=$('place').value.trim(), details=$('details').value.trim(), dateTime=$('dt').value;
+    if(blocked(place)||blocked(details)){toast('Votre texte contient des termes non autorisés ou un lien. Merci de le reformuler.');btn.disabled=false;btn.textContent='Publier sur la carte';return;}
+    let last=0;try{last=+localStorage.getItem('meteo_last')||0;}catch{}
+    if(Date.now()-last<45000){toast('Merci de patienter quelques secondes entre deux publications.');btn.disabled=false;btn.textContent='Publier sur la carte';return;}
+    await addDoc(collection(db,'observations'),{place,type:selType,details,dateTime,lat,lng,imageData,status:'approved',createdAt:serverTimestamp(),expiresAt:Timestamp.fromDate(new Date(Date.now()+864e5))});
+    try{localStorage.setItem('meteo_last',String(Date.now()));}catch{}
+    map.flyTo([lat,lng],Math.max(map.getZoom(),11),{duration:.8});
+    e.target.reset();imageData=thumb='';selType='';$('prev').style.display='none';$('drop-t').style.display='';[...typesEl.children].forEach(x=>x.classList.remove('on'));
+    closeSheet(false);
+    toast('Merci ! Votre observation est publiée sur la carte.');
+  }catch(err){console.error(err);toast("Oups, l'envoi a échoué. Réessayez !");}
+  btn.disabled=false;btn.textContent='Publier sur la carte';
+});
+</script>
+</body>
+</html>
