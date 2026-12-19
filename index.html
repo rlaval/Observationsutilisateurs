@@ -52,9 +52,9 @@ html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Segoe UI",Ro
 #lb .box.nophoto .x{color:#64748b;text-shadow:none}#lb .box.nophoto .info{padding-top:36px}
 #arch-btn{display:flex;align-items:center;gap:6px;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.14);color:#fff;border-radius:16px;padding:5px 12px;font-size:12px;font-weight:600;cursor:pointer}
 .box.wide{width:min(100%,760px)}
-#arch-grid,#me-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:6px}
-#arch-grid .gc,#me-grid .gc{width:auto;height:150px}
-#arch-msg,#me-msg{text-align:center;color:#64748b;font-size:14px;padding:14px}
+#arch-grid,#me-grid,#prof-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:6px}
+#arch-grid .gc,#me-grid .gc,#prof-grid .gc{width:auto;height:150px}
+#arch-msg,#me-msg,#prof-msg{text-align:center;color:#64748b;font-size:14px;padding:14px}
 #lb-go{margin-top:12px}
 @media(max-width:600px){#gsub{display:none}}
 #acc-btn{display:flex;align-items:center;gap:7px;border:0;border-radius:20px;padding:8px 14px;font-weight:700;font-size:13px;cursor:pointer;background:#fff;color:#0f172a;max-width:170px;white-space:nowrap}
@@ -65,6 +65,10 @@ html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Segoe UI",Ro
 .box .fine a{color:#64748b}
 .cdel{position:absolute;z-index:2;top:7px;right:7px;border:0;border-radius:10px;background:rgba(220,38,38,.92);color:#fff;font-size:11px;font-weight:700;padding:4px 8px;cursor:pointer}
 @media(max-width:520px){#top .stats{display:none}#top h1{font-size:16px}}
+.av{border-radius:50%;background-size:cover;background-position:center;display:grid;place-items:center;color:#fff;font-weight:800;flex:none;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+#acc-btn .av{border-width:1px;box-shadow:none}
+.avrow{display:flex;align-items:center;gap:14px;margin:6px 0 10px}.avpick{cursor:pointer;display:block}
+#lb-by{display:flex;align-items:center;gap:8px}
 .pm.ghost .ph{border-style:dashed;opacity:.8}.pm.ghost .tm{background:#f59e0b}
 /* fenêtres */
 .modal{position:fixed;inset:0;z-index:3000;display:none;align-items:flex-end;justify-content:center;background:rgba(8,12,24,.6);backdrop-filter:blur(4px)}
@@ -145,6 +149,16 @@ html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Segoe UI",Ro
       <p class="aerr" id="p-err"></p>
       <button class="go" id="p-go" type="submit" style="margin-bottom:14px">Valider mon pseudo</button>
     </form>
+    <form id="f-prof" style="display:none">
+      <div class="avrow"><label class="avpick"><input type="file" id="av-file" accept="image/*" hidden><span id="av-prev"></span></label>
+        <div><b>Photo de profil</b><br><small style="color:#64748b">Touchez le cercle pour la changer</small></div></div>
+      <input id="pf-city" placeholder="Ville ou région (facultatif)" maxlength="60">
+      <textarea id="pf-bio" rows="3" maxlength="160" placeholder="Présentez-vous en quelques mots (passionné d'orages, chasseur de levers de soleil…)"></textarea>
+      <p class="aerr" id="pf-err"></p>
+      <button class="go" id="pf-go" type="submit" style="margin-bottom:6px">Enregistrer mon profil</button>
+      <p class="fine" style="margin-bottom:12px">Votre pseudo, photo, ville et description sont visibles par tous. Votre e-mail ne l'est jamais.</p>
+    </form>
+    <div class="lbl" style="margin-top:14px">Mes observations</div>
     <p class="sub" id="me-stats"></p>
     <div id="me-grid"></div><div id="me-msg"></div>
     <button class="go" id="a-out" style="background:#475569">Se déconnecter</button>
@@ -157,6 +171,14 @@ html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Segoe UI",Ro
   <p class="sub">Les photos restent consultables ici après leur retrait de la carte (60 derniers jours).</p>
   <div id="arch-grid"></div><div id="arch-msg"></div>
   <button class="go" id="arch-more" style="display:none">Charger plus de photos</button>
+</div></div>
+
+<div id="prof" class="modal"><div class="box wide">
+  <button class="x" id="prof-x">&times;</button>
+  <div id="prof-head" style="display:flex;gap:14px;align-items:center;padding-right:26px"></div>
+  <p id="prof-bio" style="margin:12px 0 4px;color:#334155;font-size:14px"></p>
+  <div class="lbl">Dernières observations</div>
+  <div id="prof-grid"></div><div id="prof-msg"></div>
 </div></div>
 
 <div id="lb" class="modal"><div class="box">
@@ -262,7 +284,7 @@ let filter = 'all', first = true;
 
 function norm(id,o){
   const lat=+o.lat,lng=+o.lng,img=safeImg(o.imageData||o.img); if(!Number.isFinite(lat)||!Number.isFinite(lng)) return null;
-  return {id,lat,lng,img,pseudo:String(o.pseudo||'').slice(0,20),type:T[o.type]?o.type:'divers',place:String(o.place||'').slice(0,100),details:String(o.details||'').slice(0,800),ts:Date.parse(o.dateTime)||o.ts||Date.now(),exp:o.expiresAt?.toDate?.()};
+  return {id,lat,lng,img,pseudo:String(o.pseudo||'').slice(0,20),uid:String(o.uid||'').slice(0,128),type:T[o.type]?o.type:'divers',place:String(o.place||'').slice(0,100),details:String(o.details||'').slice(0,800),ts:Date.parse(o.dateTime)||o.ts||Date.now(),exp:o.expiresAt?.toDate?.()};
 }
 function mkIcon(o,cls=''){
   const g=G[T[o.type][2]];
@@ -311,7 +333,7 @@ function openDetail(o){
   const tag=$('lb-tag'); tag.innerHTML=ic(T[o.type][0]); tag.append(T[o.type][1]); tag.style.background=g[2];
   $('lb-place').textContent=o.place||'Lieu non précisé';
   $('lb-time').textContent=`${new Date(o.ts).toLocaleString('fr-FR',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})} · ${ago(o.ts)}`;
-  $('lb-by').textContent=o.pseudo?'Observation de '+o.pseudo:''; $('lb-details').textContent=o.details;
+  renderBy(o); $('lb-details').textContent=o.details;
   const go=$('lb-go'); go.style.display=(o.archived||o.mine)?'block':'none';
   go.onclick=()=>{ $('lb').style.display='none'; $('arch').style.display='none'; $('acc').style.display='none'; map.flyTo([o.lat,o.lng],13,{duration:1});
     if(tmp)tmp.remove(); tmp=L.marker([o.lat,o.lng],{icon:mkIcon(o,'new')}).on('click',()=>openDetail(o)).addTo(map); const mine=tmp; setTimeout(()=>mine.remove(),90000); };
@@ -371,7 +393,7 @@ $('arch-x').onclick=()=>$('arch').style.display='none';
 $('arch').onclick=e=>{if(e.target===$('arch'))$('arch').style.display='none';};
 
 /* ---------- Comptes (facultatifs) ---------- */
-let me=null, signup=false;
+let me=null, signup=false, myProf={}, avData=null;
 const pseudoOk=p=>/^[A-Za-z0-9_-]{3,20}$/.test(p);
 const ERR={'auth/invalid-credential':'E-mail ou mot de passe incorrect.','auth/wrong-password':'E-mail ou mot de passe incorrect.','auth/user-not-found':'E-mail ou mot de passe incorrect.','auth/email-already-in-use':'Un compte existe déjà avec cet e-mail.','auth/weak-password':'Mot de passe trop court (6 caractères minimum).','auth/invalid-email':'Adresse e-mail invalide.','auth/too-many-requests':'Trop de tentatives, réessayez dans quelques minutes.','auth/operation-not-allowed':"La connexion par e-mail n'est pas activée dans Firebase (Authentication).",'auth/unauthorized-domain':"Ce site n'est pas dans les domaines autorisés de Firebase (Authentication, Paramètres).",'auth/network-request-failed':'Problème de connexion réseau.','permission-denied':'Les règles Firestore doivent être mises à jour (voir les instructions).'};
 const errMsg=c=>ERR[c]||('Une erreur est survenue ('+(c||'inconnue')+').');
@@ -383,18 +405,18 @@ $('acc').onclick=e=>{if(e.target===$('acc'))$('acc').style.display='none';};
 
 function renderAcc(){
   const n=me&&me.displayName, b=$('acc-btn'), l=document.createElement('span'); l.textContent=n||(me?'Mon compte':'Se connecter');
-  b.innerHTML=ic('user'); b.appendChild(l);
+  b.textContent=''; if(n)b.appendChild(avEl(n,myProf.avatar,24)); else b.insertAdjacentHTML('beforeend',ic('user')); b.appendChild(l);
   $('acc-out').style.display=me?'none':'block'; $('acc-in').style.display=me?'block':'none';
   $('acc').querySelector('.box').classList.toggle('wide',!!me);
   if(me)$('me-name').textContent=n||me.email;
-  $('f-pseudo').style.display=(me&&!n)?'block':'none';
+  $('f-pseudo').style.display=(me&&!n)?'block':'none'; $('f-prof').style.display=(me&&n)?'block':'none';
 }
 function updateWho(){
   const w=$('who'); w.textContent='';
   if(me&&me.displayName){w.append('Publié sous le pseudo ');const b=document.createElement('b');b.textContent=me.displayName;w.append(b);}
   else{w.append(me?'Compte sans pseudo : vous publiez en invité. ':'Vous publiez en invité. ');const a=document.createElement('a');a.href='#';a.textContent=me?'Choisissez un pseudo':'Connectez-vous ou créez un compte';a.onclick=ev=>{ev.preventDefault();openAcc();};w.append(a,' pour signer vos observations et retrouver vos photos.');}
 }
-onAuthStateChanged(auth,u=>{me=u;renderAcc();updateWho();});
+onAuthStateChanged(auth,u=>{me=u;myProf={};renderAcc();updateWho();if(u)loadMyProfile();});
 renderAcc(); updateWho();
 
 $('f-auth').addEventListener('submit',async e=>{
@@ -410,7 +432,7 @@ $('f-auth').addEventListener('submit',async e=>{
       const cred=await createUserWithEmailAndPassword(auth,mail,pwd);
       try{ await setDoc(doc(db,'pseudos',key),{uid:cred.user.uid,pseudo}); await updateProfile(cred.user,{displayName:pseudo}); }
       catch(e2){ console.error(e2); await cred.user.delete().catch(()=>{}); throw bad("Impossible de réserver ce pseudo (déjà pris, ou règles Firestore non mises à jour).") }
-      me=auth.currentUser; renderAcc(); updateWho(); loadMine();
+      me=auth.currentUser; renderAcc(); updateWho(); fillProfForm(); loadMine();
       toast('Bienvenue '+pseudo+' !');
     }
     e.target.reset();
@@ -429,11 +451,79 @@ $('f-pseudo').addEventListener('submit',async e=>{
     if((await getDoc(doc(db,'pseudos',key))).exists()) throw bad('Ce pseudo est déjà pris.');
     await setDoc(doc(db,'pseudos',key),{uid:me.uid,pseudo});
     await updateProfile(me,{displayName:pseudo});
-    me=auth.currentUser; renderAcc(); updateWho(); toast('Pseudo enregistré : '+pseudo);
+    me=auth.currentUser; renderAcc(); updateWho(); fillProfForm(); toast('Pseudo enregistré : '+pseudo);
   }catch(ex){err.textContent=ex.code==='x'?ex.message:errMsg(ex.code);}
   btn.disabled=false;
 });
 $('a-out').onclick=()=>signOut(auth).then(()=>{$('acc').style.display='none';toast('Vous êtes déconnecté.');});
+
+/* ---------- Profils : photo, ville, description ---------- */
+const profCache=new Map();
+function safeAv(s){return typeof s==='string'&&s.length<70000&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(s)?s:'';}
+function avEl(pseudo,avatar,px){
+  const d=document.createElement('div'); d.className='av'; d.style.width=d.style.height=px+'px'; d.style.fontSize=Math.round(px*.45)+'px';
+  const a=safeAv(avatar);
+  if(a) d.style.backgroundImage=`url('${a}')`;
+  else{let h=0;for(const ch of String(pseudo))h=(h*31+ch.charCodeAt(0))%360;d.style.background=`hsl(${h},55%,45%)`;d.textContent=(String(pseudo)[0]||'?').toUpperCase();}
+  return d;
+}
+async function getProfile(uid){
+  if(!uid)return null; if(profCache.has(uid))return profCache.get(uid);
+  let p=null; try{const d=await getDoc(doc(db,'profiles',uid)); p=d.exists()?d.data():null;}catch(e){console.error(e);}
+  profCache.set(uid,p); return p;
+}
+function avatarFrom(file){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>{const m=Math.min(i.width,i.height),c=document.createElement('canvas');c.width=c.height=192;c.getContext('2d').drawImage(i,(i.width-m)/2,(i.height-m)/2,m,m,0,0,192,192);URL.revokeObjectURL(i.src);res(c.toDataURL('image/jpeg',.8));};i.onerror=rej;i.src=URL.createObjectURL(file);});}
+function fillProfForm(){
+  if(!me||!me.displayName)return;
+  $('pf-city').value=myProf.city||''; $('pf-bio').value=myProf.bio||''; avData=null;
+  const pv=$('av-prev'); pv.textContent=''; pv.appendChild(avEl(me.displayName,myProf.avatar,72));
+}
+async function loadMyProfile(){
+  if(!me)return; const uid=me.uid; profCache.delete(uid);
+  const p=await getProfile(uid); if(!me||me.uid!==uid)return;
+  myProf=p||{}; renderAcc(); fillProfForm();
+}
+$('av-file').addEventListener('change',async e=>{
+  const f=e.target.files[0]; if(!f)return;
+  try{avData=await avatarFrom(f);const pv=$('av-prev');pv.textContent='';pv.appendChild(avEl(me.displayName||'?',avData,72));}
+  catch{toast('Image illisible, essayez une autre photo');}
+});
+$('f-prof').addEventListener('submit',async e=>{
+  e.preventDefault(); const err=$('pf-err'); err.textContent=''; const btn=$('pf-go'); btn.disabled=true;
+  try{
+    const bio=$('pf-bio').value.trim(), city=$('pf-city').value.trim();
+    if(blocked(bio)||blocked(city)) throw {code:'x',message:'Votre texte contient des termes non autorisés ou un lien.'};
+    const prof={pseudo:me.displayName,bio,city,avatar:avData||myProf.avatar||''};
+    await setDoc(doc(db,'profiles',me.uid),{...prof,updatedAt:serverTimestamp()});
+    myProf=prof; profCache.set(me.uid,prof); avData=null; renderAcc(); toast('Profil enregistré');
+  }catch(ex){err.textContent=ex.code==='x'?ex.message:errMsg(ex.code);}
+  btn.disabled=false;
+});
+function renderBy(o){
+  const by=$('lb-by'); by.textContent=''; if(!o.pseudo)return;
+  const holder=document.createElement('span'); holder.style.display='flex'; holder.appendChild(avEl(o.pseudo,'',28));
+  const a=document.createElement('a'); a.href='#'; a.textContent='Observation de '+o.pseudo; a.style.cssText='color:#0f172a;text-decoration:underline';
+  a.onclick=ev=>{ev.preventDefault();openProfile(o.uid,o.pseudo);};
+  by.append(holder,a);
+  if(o.uid) getProfile(o.uid).then(p=>{if(p&&p.avatar){holder.textContent='';holder.appendChild(avEl(o.pseudo,p.avatar,28));}});
+}
+async function openProfile(uid,pseudo){
+  $('lb').style.display='none'; $('prof').style.display='flex';
+  const head=$('prof-head'), grid=$('prof-grid'), msg=$('prof-msg'); head.textContent=''; grid.innerHTML=''; $('prof-bio').textContent=''; msg.textContent='Chargement…';
+  const p=uid?await getProfile(uid):null;
+  const info=document.createElement('div'), h=document.createElement('h2'); h.style.margin='0'; h.textContent=pseudo; info.appendChild(h);
+  if(p&&p.city){const c=document.createElement('div');c.style.color='#64748b';c.textContent=p.city;info.appendChild(c);}
+  head.append(avEl(pseudo,p&&p.avatar,72),info); $('prof-bio').textContent=(p&&p.bio)||'';
+  if(!uid){msg.textContent='';return;}
+  try{
+    const snap=await getDocs(query(collection(db,'observations'),where('uid','==',uid),where('status','==','approved'),limit(30)));
+    const list=snap.docs.map(d=>norm(d.id,d.data())).filter(Boolean).sort((a,b)=>b.ts-a.ts);
+    list.forEach(o=>{o.archived=true;grid.appendChild(mkCard(o));});
+    msg.textContent=list.length?'':'Aucune observation publique pour le moment.';
+  }catch(err){fbError(err);msg.textContent='Impossible de charger les observations.';}
+}
+$('prof-x').onclick=()=>$('prof').style.display='none';
+$('prof').onclick=e=>{if(e.target===$('prof'))$('prof').style.display='none';};
 
 async function loadMine(){
   const grid=$('me-grid'), msg=$('me-msg'); grid.innerHTML=''; msg.textContent='Chargement…'; $('me-stats').textContent='';
