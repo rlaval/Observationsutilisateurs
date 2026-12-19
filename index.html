@@ -68,7 +68,8 @@ html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Segoe UI",Ro
 .av{border-radius:50%;background-size:cover;background-position:center;display:grid;place-items:center;color:#fff;font-weight:800;flex:none;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.25)}
 #acc-btn .av{border-width:1px;box-shadow:none}
 .avrow{display:flex;align-items:center;gap:14px;margin:6px 0 10px}.avpick{cursor:pointer;display:block}
-#lb-by{display:flex;align-items:center;gap:8px}
+#lb-by{display:flex;align-items:center;gap:12px;background:#f1f5f9;border-radius:14px;padding:10px 12px;margin:12px 0 4px}
+.gc .gby{position:absolute;z-index:2;top:6px;right:6px;display:flex}
 .pm.ghost .ph{border-style:dashed;opacity:.8}.pm.ghost .tm{background:#f59e0b}
 /* fenêtres */
 .modal{position:fixed;inset:0;z-index:3000;display:none;align-items:flex-end;justify-content:center;background:rgba(8,12,24,.6);backdrop-filter:blur(4px)}
@@ -184,7 +185,7 @@ html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Segoe UI",Ro
 <div id="lb" class="modal"><div class="box">
   <button class="x" id="lb-x">&times;</button>
   <img id="lb-img" alt="Observation">
-  <div class="info"><span class="tag" id="lb-tag"></span><h3 id="lb-place"></h3><p id="lb-time"></p><p id="lb-by" style="font-weight:600"></p><p id="lb-details"></p><button class="go" id="lb-go" style="display:none">Voir l'endroit sur la carte</button></div>
+  <div class="info"><span class="tag" id="lb-tag"></span><h3 id="lb-place"></h3><p id="lb-time"></p><div id="lb-by"></div><p id="lb-details"></p><button class="go" id="lb-go" style="display:none">Voir l'endroit sur la carte</button></div>
 </div></div>
 <div id="toast"></div>
 <div id="warn"></div>
@@ -312,7 +313,7 @@ function refresh(){
     const t=document.createElement('span'); t.className='gt'; t.innerHTML=ic(T[o.type][0]); t.append(ago(o.ts));
     const p=document.createElement('div'); p.className='gp'; p.textContent=o.place||T[o.type][1];
     const s=document.createElement('small'); s.textContent=`${T[o.type][1]} · ${hhmm(o.ts)}`; p.appendChild(s);
-    c.append(t,p); c.onclick=()=>{map.flyTo([o.lat,o.lng],Math.max(map.getZoom(),12),{duration:.8}); openDetail(o);};
+    authorBits(c,p,o); c.append(t,p); c.onclick=()=>{map.flyTo([o.lat,o.lng],Math.max(map.getZoom(),12),{duration:.8}); openDetail(o);};
     strip.appendChild(c);
   });
 }
@@ -364,7 +365,7 @@ function mkCard(o,mine){
   const t=document.createElement('span'); t.className='gt'; t.innerHTML=ic(T[o.type][0]); t.append(ago(o.ts));
   const p=document.createElement('div'); p.className='gp'; p.textContent=o.place||T[o.type][1];
   const s=document.createElement('small'); s.textContent=`${T[o.type][1]} · ${hhmm(o.ts)}`+(mine?` · ${o.status==='rejected'?'Masquée':(o.exp&&o.exp<new Date()?'Archivée':'Sur la carte')}`:''); p.appendChild(s);
-  c.append(t,p); c.onclick=()=>openDetail(o);
+  if(!mine)authorBits(c,p,o); c.append(t,p); c.onclick=()=>openDetail(o);
   if(mine){const d=document.createElement('button');d.className='cdel';d.textContent='Supprimer';
     d.onclick=async ev=>{ev.stopPropagation(); if(!confirm('Supprimer définitivement cette observation ?'))return;
       try{await deleteDoc(doc(db,'observations',o.id));c.remove();toast('Observation supprimée');}catch(err){fbError(err);}};
@@ -467,10 +468,10 @@ function avEl(pseudo,avatar,px){
   else{let h=0;for(const ch of String(pseudo))h=(h*31+ch.charCodeAt(0))%360;d.style.background=`hsl(${h},55%,45%)`;d.textContent=(String(pseudo)[0]||'?').toUpperCase();}
   return d;
 }
-async function getProfile(uid){
-  if(!uid)return null; if(profCache.has(uid))return profCache.get(uid);
-  let p=null; try{const d=await getDoc(doc(db,'profiles',uid)); p=d.exists()?d.data():null;}catch(e){console.error(e);}
-  profCache.set(uid,p); return p;
+function getProfile(uid){
+  if(!uid)return Promise.resolve(null);
+  if(!profCache.has(uid)) profCache.set(uid,getDoc(doc(db,'profiles',uid)).then(d=>d.exists()?d.data():null).catch(e=>{console.error(e);return null;}));
+  return Promise.resolve(profCache.get(uid));
 }
 function avatarFrom(file){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>{const m=Math.min(i.width,i.height),c=document.createElement('canvas');c.width=c.height=192;c.getContext('2d').drawImage(i,(i.width-m)/2,(i.height-m)/2,m,m,0,0,192,192);URL.revokeObjectURL(i.src);res(c.toDataURL('image/jpeg',.8));};i.onerror=rej;i.src=URL.createObjectURL(file);});}
 function fillProfForm(){
@@ -499,13 +500,30 @@ $('f-prof').addEventListener('submit',async e=>{
   }catch(ex){err.textContent=ex.code==='x'?ex.message:errMsg(ex.code);}
   btn.disabled=false;
 });
+function authorBits(c,p,o){
+  if(!o.pseudo)return;
+  const s=document.createElement('small'); s.textContent='par '+o.pseudo; p.appendChild(s);
+  const h=document.createElement('div'); h.className='gby'; h.title=o.pseudo; h.appendChild(avEl(o.pseudo,'',26)); c.appendChild(h);
+  if(o.uid) getProfile(o.uid).then(pr=>{if(pr&&pr.avatar){h.textContent='';h.appendChild(avEl(o.pseudo,pr.avatar,26));}});
+}
 function renderBy(o){
-  const by=$('lb-by'); by.textContent=''; if(!o.pseudo)return;
-  const holder=document.createElement('span'); holder.style.display='flex'; holder.appendChild(avEl(o.pseudo,'',28));
-  const a=document.createElement('a'); a.href='#'; a.textContent='Observation de '+o.pseudo; a.style.cssText='color:#0f172a;text-decoration:underline';
-  a.onclick=ev=>{ev.preventDefault();openProfile(o.uid,o.pseudo);};
-  by.append(holder,a);
-  if(o.uid) getProfile(o.uid).then(p=>{if(p&&p.avatar){holder.textContent='';holder.appendChild(avEl(o.pseudo,p.avatar,28));}});
+  const by=$('lb-by'); by.textContent=''; by.onclick=null; by.style.cursor='';
+  const holder=document.createElement('span'); holder.style.display='flex';
+  const txt=document.createElement('div'); txt.style.minWidth='0';
+  const name=document.createElement('div'); name.style.cssText='font-weight:800;font-size:15px';
+  const meta=document.createElement('div'); meta.style.cssText='font-size:12px;color:#64748b';
+  const bio=document.createElement('div'); bio.style.cssText='font-size:13px;color:#334155;margin-top:3px';
+  txt.append(name,meta,bio); by.append(holder,txt);
+  if(!o.pseudo){holder.appendChild(avEl('?','',48)); name.textContent='Invité'; meta.textContent='Observation publiée sans compte'; return;}
+  holder.appendChild(avEl(o.pseudo,'',48)); name.textContent=o.pseudo;
+  meta.textContent='Voir le profil et ses observations ›'; meta.style.color='#ff3d71'; meta.style.fontWeight='700';
+  by.style.cursor='pointer'; by.onclick=()=>openProfile(o.uid,o.pseudo);
+  if(o.uid) getProfile(o.uid).then(pr=>{
+    if(!pr)return;
+    if(pr.avatar){holder.textContent='';holder.appendChild(avEl(o.pseudo,pr.avatar,48));}
+    bio.textContent=pr.bio||'';
+    if(pr.city){const c=document.createElement('span');c.style.cssText='font-weight:400;color:#64748b;font-size:12px;margin-left:8px';c.textContent=pr.city;name.appendChild(c);}
+  });
 }
 async function openProfile(uid,pseudo){
   $('lb').style.display='none'; $('prof').style.display='flex';
