@@ -139,6 +139,12 @@ html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Segoe UI",Ro
   </div>
   <div id="acc-in" style="display:none">
     <h2 id="me-name"></h2>
+    <form id="f-pseudo" style="display:none">
+      <p class="sub">Votre compte n'a pas encore de pseudo. Choisissez-en un pour signer vos observations.</p>
+      <input id="p-pseudo" placeholder="Pseudo (3 à 20 caractères)" maxlength="20">
+      <p class="aerr" id="p-err"></p>
+      <button class="go" id="p-go" type="submit" style="margin-bottom:14px">Valider mon pseudo</button>
+    </form>
     <p class="sub" id="me-stats"></p>
     <div id="me-grid"></div><div id="me-msg"></div>
     <button class="go" id="a-out" style="background:#475569">Se déconnecter</button>
@@ -381,11 +387,12 @@ function renderAcc(){
   $('acc-out').style.display=me?'none':'block'; $('acc-in').style.display=me?'block':'none';
   $('acc').querySelector('.box').classList.toggle('wide',!!me);
   if(me)$('me-name').textContent=n||me.email;
+  $('f-pseudo').style.display=(me&&!n)?'block':'none';
 }
 function updateWho(){
   const w=$('who'); w.textContent='';
   if(me&&me.displayName){w.append('Publié sous le pseudo ');const b=document.createElement('b');b.textContent=me.displayName;w.append(b);}
-  else{w.append('Vous publiez en invité. ');const a=document.createElement('a');a.href='#';a.textContent='Connectez-vous ou créez un compte';a.onclick=ev=>{ev.preventDefault();openAcc();};w.append(a,' pour signer vos observations et retrouver vos photos.');}
+  else{w.append(me?'Compte sans pseudo : vous publiez en invité. ':'Vous publiez en invité. ');const a=document.createElement('a');a.href='#';a.textContent=me?'Choisissez un pseudo':'Connectez-vous ou créez un compte';a.onclick=ev=>{ev.preventDefault();openAcc();};w.append(a,' pour signer vos observations et retrouver vos photos.');}
 }
 onAuthStateChanged(auth,u=>{me=u;renderAcc();updateWho();});
 renderAcc(); updateWho();
@@ -413,6 +420,19 @@ $('f-auth').addEventListener('submit',async e=>{
 $('a-reset').onclick=async ev=>{ev.preventDefault(); const m=$('a-mail').value.trim(), err=$('a-err');
   if(!m){err.style.color='';err.textContent="Saisissez d'abord votre adresse e-mail.";return;}
   try{await sendPasswordResetEmail(auth,m);err.style.color='#16a34a';err.textContent='E-mail de réinitialisation envoyé.';}catch(ex){err.style.color='';err.textContent=errMsg(ex.code);}};
+$('f-pseudo').addEventListener('submit',async e=>{
+  e.preventDefault(); const err=$('p-err'); err.textContent=''; const btn=$('p-go'); btn.disabled=true;
+  try{
+    const pseudo=$('p-pseudo').value.trim(), key=pseudo.toLowerCase(), bad=m=>({code:'x',message:m});
+    if(!pseudoOk(pseudo)) throw bad('Pseudo : 3 à 20 caractères (lettres, chiffres, - et _).');
+    if(blocked(pseudo)) throw bad("Ce pseudo n'est pas autorisé.");
+    if((await getDoc(doc(db,'pseudos',key))).exists()) throw bad('Ce pseudo est déjà pris.');
+    await setDoc(doc(db,'pseudos',key),{uid:me.uid,pseudo});
+    await updateProfile(me,{displayName:pseudo});
+    me=auth.currentUser; renderAcc(); updateWho(); toast('Pseudo enregistré : '+pseudo);
+  }catch(ex){err.textContent=ex.code==='x'?ex.message:errMsg(ex.code);}
+  btn.disabled=false;
+});
 $('a-out').onclick=()=>signOut(auth).then(()=>{$('acc').style.display='none';toast('Vous êtes déconnecté.');});
 
 async function loadMine(){
