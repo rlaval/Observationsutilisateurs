@@ -52,11 +52,19 @@ html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Segoe UI",Ro
 #lb .box.nophoto .x{color:#64748b;text-shadow:none}#lb .box.nophoto .info{padding-top:36px}
 #arch-btn{display:flex;align-items:center;gap:6px;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.14);color:#fff;border-radius:16px;padding:5px 12px;font-size:12px;font-weight:600;cursor:pointer}
 .box.wide{width:min(100%,760px)}
-#arch-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:6px}
-#arch-grid .gc{width:auto;height:150px}
-#arch-msg{text-align:center;color:#64748b;font-size:14px;padding:14px}
+#arch-grid,#me-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:6px}
+#arch-grid .gc,#me-grid .gc{width:auto;height:150px}
+#arch-msg,#me-msg{text-align:center;color:#64748b;font-size:14px;padding:14px}
 #lb-go{margin-top:12px}
 @media(max-width:600px){#gsub{display:none}}
+#acc-btn{display:flex;align-items:center;gap:7px;border:0;border-radius:20px;padding:8px 14px;font-weight:700;font-size:13px;cursor:pointer;background:#fff;color:#0f172a;max-width:170px;white-space:nowrap}
+#acc-btn span{overflow:hidden;text-overflow:ellipsis}
+.tabs{display:flex;gap:6px;margin:4px 0 4px}.tabs button{flex:1;padding:9px;border:0;border-radius:10px;background:#f1f5f9;font-weight:700;cursor:pointer;color:#475569}.tabs button.on{background:#0f172a;color:#fff}
+.aerr{color:#dc2626;font-size:13px;min-height:16px;margin:8px 0 0}
+.who{font-size:13px;color:#475569;margin:10px 0 0;text-align:center}.who a{color:#ff3d71;font-weight:700}
+.box .fine a{color:#64748b}
+.cdel{position:absolute;z-index:2;top:7px;right:7px;border:0;border-radius:10px;background:rgba(220,38,38,.92);color:#fff;font-size:11px;font-weight:700;padding:4px 8px;cursor:pointer}
+@media(max-width:520px){#top .stats{display:none}#top h1{font-size:16px}}
 .pm.ghost .ph{border-style:dashed;opacity:.8}.pm.ghost .tm{background:#f59e0b}
 /* fenêtres */
 .modal{position:fixed;inset:0;z-index:3000;display:none;align-items:flex-end;justify-content:center;background:rgba(8,12,24,.6);backdrop-filter:blur(4px)}
@@ -91,7 +99,7 @@ html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Segoe UI",Ro
 
 <div id="top" class="glass">
   <div><h1><span id="logo"></span>Ciel en direct</h1><small>Les observations météo de toute la communauté, en temps réel</small></div>
-  <div style="font-size:13px;text-align:right"><span class="live"></span><b id="cnt">0</b> observation(s)<br><span style="opacity:.75;font-size:11px">dernières 24 h</span></div>
+  <div style="display:flex;align-items:center;gap:14px"><div class="stats" style="font-size:13px;text-align:right"><span class="live"></span><b id="cnt">0</b> observation(s)<br><span style="opacity:.75;font-size:11px">en ce moment</span></div><button id="acc-btn"></button></div>
 </div>
 <div id="chips"></div>
 <div id="placing" class="glass">Touchez la carte à l'endroit exact de votre observation<br>
@@ -110,8 +118,31 @@ html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Segoe UI",Ro
     <input id="place" placeholder="Lieu (ex. Dourgne)" maxlength="100" required>
     <textarea id="details" rows="2" placeholder="Un détail ? (taille des grêlons, rafales, visibilité…)" maxlength="800"></textarea>
     <input type="datetime-local" id="dt" required>
-    <button class="go" id="go" type="submit">Publier sur la carte</button>
+    <p class="who" id="who"></p><button class="go" id="go" type="submit">Publier sur la carte</button>
   </form>
+</div></div>
+
+<div id="acc" class="modal"><div class="box">
+  <button class="x" id="acc-x">&times;</button>
+  <div id="acc-out">
+    <h2>Votre compte</h2>
+    <p class="sub">Facultatif : un compte vous donne un pseudo et un espace personnel avec toutes vos observations et photos. Vous pouvez aussi continuer sans compte.</p>
+    <div class="tabs"><button id="t-in" class="on" type="button">Connexion</button><button id="t-up" type="button">Créer un compte</button></div>
+    <form id="f-auth">
+      <input id="a-pseudo" placeholder="Pseudo affiché (3 à 20 caractères)" maxlength="20" autocomplete="nickname" style="display:none">
+      <input id="a-mail" type="email" placeholder="Adresse e-mail" required autocomplete="email">
+      <input id="a-pwd" type="password" placeholder="Mot de passe (6 caractères minimum)" required minlength="6" autocomplete="current-password">
+      <p class="aerr" id="a-err"></p>
+      <button class="go" id="a-go" type="submit">Se connecter</button>
+      <p class="fine"><a href="#" id="a-reset">Mot de passe oublié ?</a></p>
+    </form>
+  </div>
+  <div id="acc-in" style="display:none">
+    <h2 id="me-name"></h2>
+    <p class="sub" id="me-stats"></p>
+    <div id="me-grid"></div><div id="me-msg"></div>
+    <button class="go" id="a-out" style="background:#475569">Se déconnecter</button>
+  </div>
 </div></div>
 
 <div id="arch" class="modal"><div class="box wide">
@@ -125,7 +156,7 @@ html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Segoe UI",Ro
 <div id="lb" class="modal"><div class="box">
   <button class="x" id="lb-x">&times;</button>
   <img id="lb-img" alt="Observation">
-  <div class="info"><span class="tag" id="lb-tag"></span><h3 id="lb-place"></h3><p id="lb-time"></p><p id="lb-details"></p><button class="go" id="lb-go" style="display:none">Voir l'endroit sur la carte</button></div>
+  <div class="info"><span class="tag" id="lb-tag"></span><h3 id="lb-place"></h3><p id="lb-time"></p><p id="lb-by" style="font-weight:600"></p><p id="lb-details"></p><button class="go" id="lb-go" style="display:none">Voir l'endroit sur la carte</button></div>
 </div></div>
 <div id="toast"></div>
 <div id="warn"></div>
@@ -153,16 +184,18 @@ html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Segoe UI",Ro
 <script type="module">
 window.__fbok=true;
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
-import { getFirestore, collection, addDoc, onSnapshot, query, where, serverTimestamp, Timestamp, getDocs, orderBy, limit, startAfter } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, updateProfile, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+import { getFirestore, collection, addDoc, onSnapshot, query, where, serverTimestamp, Timestamp, getDocs, orderBy, limit, startAfter, doc, setDoc, getDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 
-const db = getFirestore(initializeApp({
+const fbApp = initializeApp({
   apiKey: "AIzaSyC8Oo1BeFUyu3rhxQeKALo06TxQtvBvifg",
   authDomain: "observations-86c29.firebaseapp.com",
   projectId: "observations-86c29",
   storageBucket: "observations-86c29.firebasestorage.app",
   messagingSenderId: "579248122878",
   appId: "1:579248122878:web:31e7b89407436d2716eeaf"
-}));
+});
+const db = getFirestore(fbApp), auth = getAuth(fbApp);
 const $ = id => document.getElementById(id);
 const CL='<path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/>';
 const SUN='<path d="M12 2v8"/><path d="m4.93 10.93 1.41 1.41"/><path d="M2 18h2"/><path d="M20 18h2"/><path d="m19.07 10.93-1.41 1.41"/><path d="M22 22H2"/><path d="M16 18a4 4 0 0 0-8 0"/>';
@@ -188,6 +221,7 @@ const P = { // icônes filaires 24x24 (style Lucide)
  'grid':'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>',
  'locate':'<circle cx="12" cy="12" r="3"/><path d="M12 2v3"/><path d="M12 19v3"/><path d="M2 12h3"/><path d="M19 12h3"/>'
 };
+P.user='<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>';
 P.archive='<rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/>';
 const ic = n => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]||P.camera}</svg>`;
 // catégories : [icône, libellé, couleur]
@@ -203,6 +237,15 @@ $('logo').innerHTML=ic('cloud-sun');$('cta').innerHTML=ic('camera')+' Poster une
 const safeImg = s => typeof s==='string' && s.length<1200000 && /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(s) ? s : '';
 const hhmm = ts => new Date(ts).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
 const ago = ts => { const m=Math.round((Date.now()-ts)/60000); return m<1?"à l'instant":m<60?`il y a ${m} min`:m<1440?`il y a ${Math.round(m/60)} h`:new Date(ts).toLocaleDateString('fr-FR',{day:'numeric',month:'short'}); };
+function fbError(err){
+  console.error(err);
+  const w=$('warn'); w.textContent='';
+  const u=(String(err&&err.message).match(/https:\/\/console\.firebase\.google\.com[^\s"')]*/)||[])[0];
+  if(err&&err.code==='permission-denied') w.textContent="Accès refusé par Firestore : publiez les nouvelles règles dans la console Firebase (Firestore Database, onglet Règles).";
+  else if(u){const b=document.createElement('b');b.textContent='Un index Firestore doit être créé. ';const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener';a.textContent='Cliquez ici pour le créer';w.append(b,a," puis sur « Créer l'index ». Attendez quelques minutes et rechargez la page.");}
+  else w.textContent='Chargement impossible : '+((err&&(err.code||err.message))||'erreur inconnue');
+  w.style.display='block';
+}
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),4500);}
 
 const map = window.map;
@@ -213,7 +256,7 @@ let filter = 'all', first = true;
 
 function norm(id,o){
   const lat=+o.lat,lng=+o.lng,img=safeImg(o.imageData||o.img); if(!Number.isFinite(lat)||!Number.isFinite(lng)) return null;
-  return {id,lat,lng,img,type:T[o.type]?o.type:'divers',place:String(o.place||'').slice(0,100),details:String(o.details||'').slice(0,800),ts:Date.parse(o.dateTime)||o.ts||Date.now(),exp:o.expiresAt?.toDate?.()};
+  return {id,lat,lng,img,pseudo:String(o.pseudo||'').slice(0,20),type:T[o.type]?o.type:'divers',place:String(o.place||'').slice(0,100),details:String(o.details||'').slice(0,800),ts:Date.parse(o.dateTime)||o.ts||Date.now(),exp:o.expiresAt?.toDate?.()};
 }
 function mkIcon(o,cls=''){
   const g=G[T[o.type][2]];
@@ -262,9 +305,9 @@ function openDetail(o){
   const tag=$('lb-tag'); tag.innerHTML=ic(T[o.type][0]); tag.append(T[o.type][1]); tag.style.background=g[2];
   $('lb-place').textContent=o.place||'Lieu non précisé';
   $('lb-time').textContent=`${new Date(o.ts).toLocaleString('fr-FR',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})} · ${ago(o.ts)}`;
-  $('lb-details').textContent=o.details;
-  const go=$('lb-go'); go.style.display=o.archived?'block':'none';
-  go.onclick=()=>{ $('lb').style.display='none'; $('arch').style.display='none'; map.flyTo([o.lat,o.lng],13,{duration:1});
+  $('lb-by').textContent=o.pseudo?'Observation de '+o.pseudo:''; $('lb-details').textContent=o.details;
+  const go=$('lb-go'); go.style.display=(o.archived||o.mine)?'block':'none';
+  go.onclick=()=>{ $('lb').style.display='none'; $('arch').style.display='none'; $('acc').style.display='none'; map.flyTo([o.lat,o.lng],13,{duration:1});
     if(tmp)tmp.remove(); tmp=L.marker([o.lat,o.lng],{icon:mkIcon(o,'new')}).on('click',()=>openDetail(o)).addTo(map); const mine=tmp; setTimeout(()=>mine.remove(),90000); };
   $('lb').style.display='flex';
 }
@@ -282,18 +325,23 @@ onSnapshot(query(collection(db,'observations'),where('status','==','approved'),w
     if(!first&&ch.type==='added'&&!ch.doc.metadata.hasPendingWrites) toast(`Nouvelle observation${o.place?' à '+o.place:''} !`);
   });
   first=false; refresh();
-},err=>{console.error(err);toast('Chargement impossible : un index Firestore est peut-être à créer (voir la console du navigateur).');});
+},fbError);
 
 /* ---------- Galerie des photos plus anciennes ---------- */
 const ARCHIVE_DAYS=60, PAGE=12; let archLast=null, archBusy=false, tmp=null;
-function mkCard(o){
+function mkCard(o,mine){
   const c=document.createElement('div'); c.className='gc';
   if(o.img) c.style.backgroundImage=`url('${o.img}')`;
   else {c.style.background=`linear-gradient(135deg,${G[T[o.type][2]][2]},#0f172a)`;const gi=document.createElement('div');gi.className='gi';gi.innerHTML=ic(T[o.type][0]);c.appendChild(gi);}
   const t=document.createElement('span'); t.className='gt'; t.innerHTML=ic(T[o.type][0]); t.append(ago(o.ts));
   const p=document.createElement('div'); p.className='gp'; p.textContent=o.place||T[o.type][1];
-  const s=document.createElement('small'); s.textContent=`${T[o.type][1]} · ${hhmm(o.ts)}`; p.appendChild(s);
-  c.append(t,p); c.onclick=()=>openDetail(o); return c;
+  const s=document.createElement('small'); s.textContent=`${T[o.type][1]} · ${hhmm(o.ts)}`+(mine?` · ${o.status==='rejected'?'Masquée':(o.exp&&o.exp<new Date()?'Archivée':'Sur la carte')}`:''); p.appendChild(s);
+  c.append(t,p); c.onclick=()=>openDetail(o);
+  if(mine){const d=document.createElement('button');d.className='cdel';d.textContent='Supprimer';
+    d.onclick=async ev=>{ev.stopPropagation(); if(!confirm('Supprimer définitivement cette observation ?'))return;
+      try{await deleteDoc(doc(db,'observations',o.id));c.remove();toast('Observation supprimée');}catch(err){fbError(err);}};
+    c.appendChild(d);}
+  return c;
 }
 async function loadArchive(reset){
   if(archBusy)return; archBusy=true;
@@ -308,13 +356,75 @@ async function loadArchive(reset){
     if(snap.docs.length)archLast=snap.docs[snap.docs.length-1];
     msg.textContent=grid.children.length?'':'Aucune photo plus ancienne pour le moment.';
     more.style.display=snap.docs.length===PAGE?'block':'none';
-  }catch(err){console.error(err);msg.textContent="La galerie n'est pas encore activée : un index Firestore doit être créé (ouvrez la console du navigateur avec F12 et cliquez sur le lien proposé).";}
+  }catch(err){fbError(err);msg.textContent="La galerie n'est pas encore disponible (voir le message d'aide en haut de l'écran).";}
   archBusy=false;
 }
 $('arch-btn').onclick=()=>{$('arch').style.display='flex'; if(!$('arch-grid').children.length)loadArchive(true);};
 $('arch-more').onclick=()=>loadArchive(false);
 $('arch-x').onclick=()=>$('arch').style.display='none';
 $('arch').onclick=e=>{if(e.target===$('arch'))$('arch').style.display='none';};
+
+/* ---------- Comptes (facultatifs) ---------- */
+let me=null, signup=false;
+const pseudoOk=p=>/^[A-Za-z0-9_-]{3,20}$/.test(p);
+const ERR={'auth/invalid-credential':'E-mail ou mot de passe incorrect.','auth/wrong-password':'E-mail ou mot de passe incorrect.','auth/user-not-found':'E-mail ou mot de passe incorrect.','auth/email-already-in-use':'Un compte existe déjà avec cet e-mail.','auth/weak-password':'Mot de passe trop court (6 caractères minimum).','auth/invalid-email':'Adresse e-mail invalide.','auth/too-many-requests':'Trop de tentatives, réessayez dans quelques minutes.','auth/operation-not-allowed':"La connexion par e-mail n'est pas activée dans Firebase (Authentication).",'auth/unauthorized-domain':"Ce site n'est pas dans les domaines autorisés de Firebase (Authentication, Paramètres).",'auth/network-request-failed':'Problème de connexion réseau.','permission-denied':'Les règles Firestore doivent être mises à jour (voir les instructions).'};
+const errMsg=c=>ERR[c]||('Une erreur est survenue ('+(c||'inconnue')+').');
+function setTab(up){signup=up;$('t-in').classList.toggle('on',!up);$('t-up').classList.toggle('on',up);$('a-pseudo').style.display=up?'block':'none';$('a-go').textContent=up?'Créer mon compte':'Se connecter';$('a-pwd').autocomplete=up?'new-password':'current-password';$('a-err').textContent='';}
+$('t-in').onclick=()=>setTab(false); $('t-up').onclick=()=>setTab(true);
+function openAcc(){$('acc').style.display='flex'; if(me)loadMine();}
+$('acc-btn').onclick=openAcc; $('acc-x').onclick=()=>$('acc').style.display='none';
+$('acc').onclick=e=>{if(e.target===$('acc'))$('acc').style.display='none';};
+
+function renderAcc(){
+  const n=me&&me.displayName, b=$('acc-btn'), l=document.createElement('span'); l.textContent=n||(me?'Mon compte':'Se connecter');
+  b.innerHTML=ic('user'); b.appendChild(l);
+  $('acc-out').style.display=me?'none':'block'; $('acc-in').style.display=me?'block':'none';
+  $('acc').querySelector('.box').classList.toggle('wide',!!me);
+  if(me)$('me-name').textContent=n||me.email;
+}
+function updateWho(){
+  const w=$('who'); w.textContent='';
+  if(me&&me.displayName){w.append('Publié sous le pseudo ');const b=document.createElement('b');b.textContent=me.displayName;w.append(b);}
+  else{w.append('Vous publiez en invité. ');const a=document.createElement('a');a.href='#';a.textContent='Connectez-vous ou créez un compte';a.onclick=ev=>{ev.preventDefault();openAcc();};w.append(a,' pour signer vos observations et retrouver vos photos.');}
+}
+onAuthStateChanged(auth,u=>{me=u;renderAcc();updateWho();});
+renderAcc(); updateWho();
+
+$('f-auth').addEventListener('submit',async e=>{
+  e.preventDefault(); const err=$('a-err'); err.textContent=''; err.style.color=''; const btn=$('a-go'); btn.disabled=true;
+  const mail=$('a-mail').value.trim(), pwd=$('a-pwd').value, bad=m=>({code:'x',message:m});
+  try{
+    if(!signup){ await signInWithEmailAndPassword(auth,mail,pwd); }
+    else{
+      const pseudo=$('a-pseudo').value.trim(), key=pseudo.toLowerCase();
+      if(!pseudoOk(pseudo)) throw bad('Pseudo : 3 à 20 caractères (lettres, chiffres, - et _).');
+      if(blocked(pseudo)) throw bad("Ce pseudo n'est pas autorisé.");
+      if((await getDoc(doc(db,'pseudos',key))).exists()) throw bad('Ce pseudo est déjà pris.');
+      const cred=await createUserWithEmailAndPassword(auth,mail,pwd);
+      try{ await setDoc(doc(db,'pseudos',key),{uid:cred.user.uid,pseudo}); await updateProfile(cred.user,{displayName:pseudo}); }
+      catch(e2){ console.error(e2); await cred.user.delete().catch(()=>{}); throw bad("Impossible de réserver ce pseudo (déjà pris, ou règles Firestore non mises à jour).") }
+      me=auth.currentUser; renderAcc(); updateWho(); loadMine();
+      toast('Bienvenue '+pseudo+' !');
+    }
+    e.target.reset();
+  }catch(ex){ err.textContent=ex.code==='x'?ex.message:errMsg(ex.code); }
+  btn.disabled=false;
+});
+$('a-reset').onclick=async ev=>{ev.preventDefault(); const m=$('a-mail').value.trim(), err=$('a-err');
+  if(!m){err.style.color='';err.textContent="Saisissez d'abord votre adresse e-mail.";return;}
+  try{await sendPasswordResetEmail(auth,m);err.style.color='#16a34a';err.textContent='E-mail de réinitialisation envoyé.';}catch(ex){err.style.color='';err.textContent=errMsg(ex.code);}};
+$('a-out').onclick=()=>signOut(auth).then(()=>{$('acc').style.display='none';toast('Vous êtes déconnecté.');});
+
+async function loadMine(){
+  const grid=$('me-grid'), msg=$('me-msg'); grid.innerHTML=''; msg.textContent='Chargement…'; $('me-stats').textContent='';
+  try{
+    const snap=await getDocs(query(collection(db,'observations'),where('uid','==',me.uid),limit(100)));
+    const list=snap.docs.map(d=>{const o=norm(d.id,d.data()); if(o){o.status=d.data().status;o.mine=true;} return o;}).filter(Boolean).sort((a,b)=>b.ts-a.ts);
+    list.forEach(o=>grid.appendChild(mkCard(o,true)));
+    $('me-stats').textContent=`${list.length} observation(s) · ${list.filter(o=>o.img).length} photo(s)`;
+    msg.textContent=list.length?'':"Vous n'avez pas encore publié d'observation avec ce compte. Touchez la carte pour commencer !";
+  }catch(err){fbError(err);msg.textContent='Impossible de charger vos observations.';}
+}
 
 /* ---------- Ajout d'une observation ---------- */
 /* Filtre de mots : modifiez cette liste à volonté (minuscules, sans accents) */
@@ -366,7 +476,7 @@ $('f').addEventListener('submit',async e=>{
     if(blocked(place)||blocked(details)){toast('Votre texte contient des termes non autorisés ou un lien. Merci de le reformuler.');btn.disabled=false;btn.textContent='Publier sur la carte';return;}
     let last=0;try{last=+localStorage.getItem('meteo_last')||0;}catch{}
     if(Date.now()-last<45000){toast('Merci de patienter quelques secondes entre deux publications.');btn.disabled=false;btn.textContent='Publier sur la carte';return;}
-    await addDoc(collection(db,'observations'),{place,type:selType,details,dateTime,lat,lng,imageData,status:'approved',createdAt:serverTimestamp(),hasPhoto:!!imageData,expiresAt:Timestamp.fromDate(new Date(Date.now()+(imageData?12:5)*36e5))});
+    await addDoc(collection(db,'observations'),{place,type:selType,details,dateTime,lat,lng,imageData,status:'approved',createdAt:serverTimestamp(),hasPhoto:!!imageData,expiresAt:Timestamp.fromDate(new Date(Date.now()+(imageData?12:5)*36e5)),...(me&&me.displayName?{uid:me.uid,pseudo:me.displayName}:{})});
     try{localStorage.setItem('meteo_last',String(Date.now()));}catch{}
     map.flyTo([lat,lng],Math.max(map.getZoom(),11),{duration:.8});
     e.target.reset();imageData=thumb='';selType='';$('prev').style.display='none';$('drop-t').style.display='';[...typesEl.children].forEach(x=>x.classList.remove('on'));
