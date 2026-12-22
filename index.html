@@ -70,6 +70,43 @@ html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Segoe UI",Ro
 .avrow{display:flex;align-items:center;gap:14px;margin:6px 0 10px}.avpick{cursor:pointer;display:block}
 #lb-by{display:flex;align-items:center;gap:12px;background:#f1f5f9;border-radius:14px;padding:10px 12px;margin:12px 0 4px}
 .gc .gby{position:absolute;z-index:2;top:6px;right:6px;display:flex}
+#gal-btn{display:flex;align-items:center;gap:7px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.14);color:#fff;border-radius:20px;padding:8px 14px;font-weight:700;font-size:13px;cursor:pointer}
+@media(max-width:520px){#gal-btn .gtxt{display:none}#gal-btn{padding:8px 10px}}
+#gpage{position:fixed;inset:0;z-index:2500;background:linear-gradient(180deg,#0b1220,#111a2e);color:#fff;overflow:auto;display:none}
+.gp-top{position:sticky;top:0;z-index:5;padding:14px 18px 12px;border-radius:0 0 18px 18px}
+.gp-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#gp-title{margin:0;font-size:22px}
+#gp-count{opacity:.7;font-size:13px;flex:1}
+#gp-close{border:0;border-radius:18px;padding:8px 14px;font-weight:700;font-size:13px;cursor:pointer;background:#fff;color:#0f172a}
+.gp-ctl{margin-top:10px}
+.seg{display:flex;background:rgba(255,255,255,.12);border-radius:20px;padding:3px}
+.seg button{border:0;background:none;color:#fff;padding:7px 14px;border-radius:17px;font-weight:700;cursor:pointer;font-size:13px}
+.seg button.on{background:#fff;color:#0f172a}
+.gp-top select{background:rgba(255,255,255,.14);color:#fff;border:0;border-radius:18px;padding:8px 12px;font-size:13px}
+.gp-top select option{color:#0f172a}
+#gp-places{display:flex;gap:8px;overflow-x:auto;margin-top:10px;padding-bottom:2px;scrollbar-width:none}
+#gp-places button{flex:none;border:1px solid rgba(255,255,255,.22);background:none;color:#fff;border-radius:16px;padding:5px 12px;font-size:12px;cursor:pointer}
+#gp-places button.on{background:#ff3d71;border-color:#ff3d71;font-weight:700}
+#gp-body{padding:6px 18px 10px;max-width:1400px;margin:0 auto}
+.gp-sec h3{margin:24px 0 12px;font-size:21px;display:flex;align-items:baseline;gap:10px}
+.gp-sec h3 small{font-size:13px;opacity:.6;font-weight:400}
+.mas{column-width:230px;column-gap:14px}
+.gpc{position:relative;margin:0 0 14px;break-inside:avoid;border-radius:16px;overflow:hidden;background:#1b2540;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+.gpc img{display:block;width:100%;height:auto;cursor:pointer;transition:transform .35s}
+.gpc:hover img{transform:scale(1.04)}
+.gpc .ov{position:absolute;left:0;right:0;bottom:0;padding:38px 10px 9px;background:linear-gradient(transparent,rgba(0,0,0,.8));pointer-events:none}
+.gpc .pl{font-weight:700;font-size:14px}.gpc .dt{font-size:11px;opacity:.85;margin-top:1px}
+.gpc .rw{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;pointer-events:none}
+.gpc .au{display:flex;align-items:center;gap:6px;font-size:12px;min-width:0;cursor:pointer;pointer-events:auto}
+.gpc .au .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gpc .lk{pointer-events:auto;margin-left:auto}
+.gpc .tp{position:absolute;top:8px;left:8px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#fff;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+.gpc .tp svg{width:16px;height:16px}
+.lk{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:20px;padding:6px 12px;font-weight:700;font-size:13px;cursor:pointer;background:rgba(255,255,255,.18);color:#fff;backdrop-filter:blur(6px)}
+.lk svg{width:16px;height:16px}.lk.on{color:#ff5a86}.lk.on svg{fill:currentColor}
+#lb-like .lk{background:#f1f5f9;color:#0f172a}#lb-like .lk.on{color:#ff3d71}
+#gp-msg{text-align:center;color:#94a3b8;padding:30px 20px}
+#gp-more{display:none;margin:0 auto 50px;border:0;border-radius:24px;padding:13px 26px;font-weight:800;font-size:15px;color:#fff;background:var(--cta);cursor:pointer}
 .pm.ghost .ph{border-style:dashed;opacity:.8}.pm.ghost .tm{background:#f59e0b}
 /* fenêtres */
 .modal{position:fixed;inset:0;z-index:3000;display:none;align-items:flex-end;justify-content:center;background:rgba(8,12,24,.6);backdrop-filter:blur(4px)}
@@ -104,7 +141,7 @@ html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Segoe UI",Ro
 
 <div id="top" class="glass">
   <div><h1><span id="logo"></span>Ciel en direct</h1><small>Les observations météo de toute la communauté, en temps réel</small></div>
-  <div style="display:flex;align-items:center;gap:14px"><div class="stats" style="font-size:13px;text-align:right"><span class="live"></span><b id="cnt">0</b> observation(s)<br><span style="opacity:.75;font-size:11px">en ce moment</span></div><button id="acc-btn"></button></div>
+  <div style="display:flex;align-items:center;gap:14px"><div class="stats" style="font-size:13px;text-align:right"><span class="live"></span><b id="cnt">0</b> observation(s)<br><span style="opacity:.75;font-size:11px">en ce moment</span></div><button id="gal-btn"></button><button id="acc-btn"></button></div>
 </div>
 <div id="chips"></div>
 <div id="placing" class="glass">Touchez la carte à l'endroit exact de votre observation<br>
@@ -116,7 +153,7 @@ html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Segoe UI",Ro
 <div id="sheet" class="modal"><div class="box">
   <button class="x" id="sheet-x">&times;</button>
   <h2>Partagez le ciel</h2>
-  <p class="sub">Déplacez le repère sur la carte si besoin. Publiée immédiatement : visible 12 h sur la carte avec photo (5 h sans). Les photos rejoignent ensuite la galerie « Photos plus anciennes ».</p>
+  <p class="sub">Déplacez le repère sur la carte si besoin. Publiée immédiatement : visible 12 h sur la carte avec photo (5 h sans). Les photos rejoignent ensuite la galerie photos.</p>
   <form id="f">
     <label class="drop"><input type="file" id="image" accept="image/*" hidden><span id="drop-t"><i id="drop-ic" style="display:block"></i><b>Ajouter une photo</b><small>Facultatif · vous pouvez aussi publier sans photo</small></span><img id="prev" alt="Aperçu"></label>
     <div class="lbl">Que voyez-vous ?</div><div id="types" class="types"></div>
@@ -166,6 +203,20 @@ html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Segoe UI",Ro
   </div>
 </div></div>
 
+<div id="gpage">
+  <div class="gp-top glass">
+    <div class="gp-row"><h2 id="gp-title">Galerie photos</h2><span id="gp-count"></span><button id="gp-close">Retour à la carte</button></div>
+    <div class="gp-row gp-ctl">
+      <div class="seg"><button id="gp-vm" class="on">Par mois</button><button id="gp-vp">Par lieu</button></div>
+      <select id="gp-month"></select>
+      <select id="gp-sort"><option value="new">Plus récentes</option><option value="likes">Plus aimées</option></select>
+    </div>
+    <div id="gp-places"></div>
+  </div>
+  <div id="gp-body"></div><div id="gp-msg"></div>
+  <button id="gp-more">Charger plus de photos</button>
+</div>
+
 <div id="arch" class="modal"><div class="box wide">
   <button class="x" id="arch-x">&times;</button>
   <h2>Photos plus anciennes</h2>
@@ -185,7 +236,7 @@ html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Segoe UI",Ro
 <div id="lb" class="modal"><div class="box">
   <button class="x" id="lb-x">&times;</button>
   <img id="lb-img" alt="Observation">
-  <div class="info"><span class="tag" id="lb-tag"></span><h3 id="lb-place"></h3><p id="lb-time"></p><div id="lb-by"></div><p id="lb-details"></p><button class="go" id="lb-go" style="display:none">Voir l'endroit sur la carte</button></div>
+  <div class="info"><span class="tag" id="lb-tag"></span><h3 id="lb-place"></h3><p id="lb-time"></p><div id="lb-by"></div><p id="lb-details"></p><div id="lb-like" style="margin-top:10px"></div><button class="go" id="lb-go" style="display:none">Voir l'endroit sur la carte</button></div>
 </div></div>
 <div id="toast"></div>
 <div id="warn"></div>
@@ -214,7 +265,7 @@ html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Segoe UI",Ro
 window.__fbok=true;
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, updateProfile, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
-import { getFirestore, collection, addDoc, onSnapshot, query, where, serverTimestamp, Timestamp, getDocs, orderBy, limit, startAfter, doc, setDoc, getDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+import { getFirestore, collection, addDoc, onSnapshot, query, where, serverTimestamp, Timestamp, getDocs, orderBy, limit, startAfter, doc, setDoc, getDoc, deleteDoc, writeBatch, increment } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 
 const fbApp = initializeApp({
   apiKey: "AIzaSyC8Oo1BeFUyu3rhxQeKALo06TxQtvBvifg",
@@ -251,6 +302,8 @@ const P = { // icônes filaires 24x24 (style Lucide)
  'locate':'<circle cx="12" cy="12" r="3"/><path d="M12 2v3"/><path d="M12 19v3"/><path d="M2 12h3"/><path d="M19 12h3"/>'
 };
 P.user='<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>';
+P.heart='<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>';
+P.image='<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/>';
 P.archive='<rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/>';
 const ic = n => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]||P.camera}</svg>`;
 // catégories : [icône, libellé, couleur]
@@ -261,7 +314,7 @@ const T = {lever:['sunrise','Lever de soleil','sun'],coucher:['sunset','Coucher 
   pluie:['cloud-rain','Pluie','rain'],pluieIntense:['cloud-rain-wind','Pluie forte','rain'],inondation:['waves','Inondation','rain'],
   neige:['snowflake','Neige','snow'],neigeIntense:['cloud-snow','Neige forte','snow'],verglas:['thermometer','Verglas','snow'],
   ventFaible:['wind','Vent modéré','wind'],ventFort:['wind','Vent fort','wind'],brouillard:['cloud-fog','Brouillard','fog'],brouillardGivrant:['cloud-fog','Brouillard givrant','fog'],degats:['alert','Dégâts','damage']};
-$('logo').innerHTML=ic('cloud-sun');$('cta').innerHTML=ic('camera')+' Poster une observation';$('geo').innerHTML=ic('locate')+' Ma position';$('drop-ic').innerHTML=ic('camera');$('arch-btn').innerHTML=ic('archive')+' Photos plus anciennes';
+$('logo').innerHTML=ic('cloud-sun');$('cta').innerHTML=ic('camera')+' Poster une observation';$('geo').innerHTML=ic('locate')+' Ma position';$('drop-ic').innerHTML=ic('camera');$('arch-btn').innerHTML=ic('image')+' Galerie photos';$('gal-btn').innerHTML=ic('image')+'<span class="gtxt">Galerie</span>';
 
 const safeImg = s => typeof s==='string' && s.length<1200000 && /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(s) ? s : '';
 const hhmm = ts => new Date(ts).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
@@ -285,7 +338,7 @@ let filter = 'all', first = true;
 
 function norm(id,o){
   const lat=+o.lat,lng=+o.lng,img=safeImg(o.imageData||o.img); if(!Number.isFinite(lat)||!Number.isFinite(lng)) return null;
-  return {id,lat,lng,img,pseudo:String(o.pseudo||'').slice(0,20),uid:String(o.uid||'').slice(0,128),type:T[o.type]?o.type:'divers',place:String(o.place||'').slice(0,100),details:String(o.details||'').slice(0,800),ts:Date.parse(o.dateTime)||o.ts||Date.now(),exp:o.expiresAt?.toDate?.()};
+  return {id,lat,lng,img,pseudo:String(o.pseudo||'').slice(0,20),uid:String(o.uid||'').slice(0,128),likes:Math.max(0,Math.floor(+o.likeCount||0)),type:T[o.type]?o.type:'divers',place:String(o.place||'').slice(0,100),details:String(o.details||'').slice(0,800),ts:Date.parse(o.dateTime)||o.ts||Date.now(),exp:o.expiresAt?.toDate?.()};
 }
 function mkIcon(o,cls=''){
   const g=G[T[o.type][2]];
@@ -334,9 +387,9 @@ function openDetail(o){
   const tag=$('lb-tag'); tag.innerHTML=ic(T[o.type][0]); tag.append(T[o.type][1]); tag.style.background=g[2];
   $('lb-place').textContent=o.place||'Lieu non précisé';
   $('lb-time').textContent=`${new Date(o.ts).toLocaleString('fr-FR',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})} · ${ago(o.ts)}`;
-  renderBy(o); $('lb-details').textContent=o.details;
+  renderBy(o); $('lb-details').textContent=o.details; const lkc=$('lb-like'); lkc.textContent=''; lkc.appendChild(likeBtn(o));
   const go=$('lb-go'); go.style.display=(o.archived||o.mine)?'block':'none';
-  go.onclick=()=>{ $('lb').style.display='none'; $('arch').style.display='none'; $('acc').style.display='none'; map.flyTo([o.lat,o.lng],13,{duration:1});
+  go.onclick=()=>{ $('lb').style.display='none'; $('arch').style.display='none'; $('acc').style.display='none'; $('gpage').style.display='none'; document.body.style.overflow=''; map.flyTo([o.lat,o.lng],13,{duration:1});
     if(tmp)tmp.remove(); tmp=L.marker([o.lat,o.lng],{icon:mkIcon(o,'new')}).on('click',()=>openDetail(o)).addTo(map); const mine=tmp; setTimeout(()=>mine.remove(),90000); };
   $('lb').style.display='flex';
 }
@@ -395,6 +448,7 @@ $('arch').onclick=e=>{if(e.target===$('arch'))$('arch').style.display='none';};
 
 /* ---------- Comptes (facultatifs) ---------- */
 let me=null, signup=false, myProf={}, avData=null;
+const myLikes=new Set(), likeCounts=new Map();
 const pseudoOk=p=>/^[A-Za-z0-9_-]{3,20}$/.test(p);
 const ERR={'auth/invalid-credential':'E-mail ou mot de passe incorrect.','auth/wrong-password':'E-mail ou mot de passe incorrect.','auth/user-not-found':'E-mail ou mot de passe incorrect.','auth/email-already-in-use':'Un compte existe déjà avec cet e-mail.','auth/weak-password':'Mot de passe trop court (6 caractères minimum).','auth/invalid-email':'Adresse e-mail invalide.','auth/too-many-requests':'Trop de tentatives, réessayez dans quelques minutes.','auth/operation-not-allowed':"La connexion par e-mail n'est pas activée dans Firebase (Authentication).",'auth/unauthorized-domain':"Ce site n'est pas dans les domaines autorisés de Firebase (Authentication, Paramètres).",'auth/network-request-failed':'Problème de connexion réseau.','permission-denied':'Les règles Firestore doivent être mises à jour (voir les instructions).'};
 const errMsg=c=>ERR[c]||('Une erreur est survenue ('+(c||'inconnue')+').');
@@ -417,7 +471,7 @@ function updateWho(){
   if(me&&me.displayName){w.append('Publié sous le pseudo ');const b=document.createElement('b');b.textContent=me.displayName;w.append(b);}
   else{w.append(me?'Compte sans pseudo : vous publiez en invité. ':'Vous publiez en invité. ');const a=document.createElement('a');a.href='#';a.textContent=me?'Choisissez un pseudo':'Connectez-vous ou créez un compte';a.onclick=ev=>{ev.preventDefault();openAcc();};w.append(a,' pour signer vos observations et retrouver vos photos.');}
 }
-onAuthStateChanged(auth,u=>{me=u;myProf={};renderAcc();updateWho();if(u)loadMyProfile();});
+onAuthStateChanged(auth,u=>{me=u;myProf={};renderAcc();updateWho();if(u){loadMyProfile();loadMyLikes();}else{myLikes.clear();repaintLikes();}});
 renderAcc(); updateWho();
 
 $('f-auth').addEventListener('submit',async e=>{
@@ -542,6 +596,107 @@ async function openProfile(uid,pseudo){
 }
 $('prof-x').onclick=()=>$('prof').style.display='none';
 $('prof').onclick=e=>{if(e.target===$('prof'))$('prof').style.display='none';};
+
+/* ---------- Galerie photos : par mois / par lieu, avec J'aime ---------- */
+const cnt=o=>likeCounts.has(o.id)?likeCounts.get(o.id):o.likes;
+function repaintLikes(){document.querySelectorAll('.lk').forEach(x=>x.repaint&&x.repaint());}
+async function loadMyLikes(){
+  if(!me)return;
+  try{const snap=await getDocs(query(collection(db,'likes'),where('uid','==',me.uid),limit(1000))); myLikes.clear(); snap.forEach(d=>myLikes.add(d.data().obs)); repaintLikes();}
+  catch(e){console.error(e);}
+}
+function likeBtn(o){
+  const b=document.createElement('button'); b.type='button'; b.className='lk'; b.dataset.lk=o.id;
+  b.repaint=()=>{const on=myLikes.has(o.id); b.classList.toggle('on',on); b.innerHTML=ic('heart')+'<span>'+cnt(o)+'</span>'; b.title=on?"Retirer mon J'aime":"J'aime cette photo";};
+  b.onclick=async ev=>{
+    ev.stopPropagation();
+    if(!me){toast("Connectez-vous pour aimer une photo");openAcc();return;}
+    if(b.disabled)return; b.disabled=true;
+    const on=myLikes.has(o.id), base=cnt(o), batch=writeBatch(db), oref=doc(db,'observations',o.id), lref=doc(db,'likes',o.id+'_'+me.uid);
+    try{
+      if(on){batch.delete(lref);batch.update(oref,{likeCount:increment(-1)});}
+      else{batch.set(lref,{obs:o.id,uid:me.uid});batch.update(oref,{likeCount:increment(1)});}
+      await batch.commit();
+      if(on)myLikes.delete(o.id); else myLikes.add(o.id);
+      likeCounts.set(o.id,Math.max(0,base+(on?-1:1)));
+      document.querySelectorAll('.lk').forEach(x=>{if(x.dataset.lk===o.id)x.repaint();});
+    }catch(err){console.error(err);toast("Impossible d'enregistrer votre J'aime (règles Firestore à mettre à jour ?)");}
+    b.disabled=false;
+  };
+  b.repaint(); return b;
+}
+
+const gp={items:[],last:null,busy:false,done:false,view:'month',sort:'new',place:'all',month:'all'};
+const pkey=s=>String(s||'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ');
+const mkM=o=>{const d=new Date(o.ts);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');};
+const monthName=k=>{const [y,m]=k.split('-');return new Date(+y,+m-1,1).toLocaleDateString('fr-FR',{month:'long',year:'numeric'});};
+
+async function gpLoad(reset){
+  if(gp.busy)return; gp.busy=true;
+  if(reset){gp.items=[];gp.last=null;gp.done=false;}
+  $('gp-msg').textContent='Chargement…';
+  try{
+    const c=[where('status','==','approved'),where('hasPhoto','==',true),orderBy('expiresAt','desc'),limit(24)];
+    if(gp.last)c.push(startAfter(gp.last));
+    const snap=await getDocs(query(collection(db,'observations'),...c));
+    snap.docs.forEach(d=>{const o=norm(d.id,d.data()); if(o&&o.img&&!gp.items.some(x=>x.id===o.id)){o.archived=true;gp.items.push(o);}});
+    if(snap.docs.length)gp.last=snap.docs[snap.docs.length-1];
+    gp.done=snap.docs.length<24;
+  }catch(e){fbError(e);}
+  gp.busy=false; gpRender();
+}
+function gpCard(o){
+  const g=G[T[o.type][2]], f=document.createElement('figure'); f.className='gpc';
+  const im=document.createElement('img'); im.src=o.img; im.alt=(o.place||'Observation')+' · '+T[o.type][1]; im.loading='lazy'; im.onclick=()=>openDetail(o);
+  const tp=document.createElement('div'); tp.className='tp'; tp.style.background=g[2]; tp.title=T[o.type][1]; tp.innerHTML=ic(T[o.type][0]);
+  const ov=document.createElement('div'); ov.className='ov';
+  const pl=document.createElement('div'); pl.className='pl'; pl.textContent=o.place||T[o.type][1];
+  const dt=document.createElement('div'); dt.className='dt'; dt.textContent=new Date(o.ts).toLocaleString('fr-FR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})+' · '+T[o.type][1];
+  const rw=document.createElement('div'); rw.className='rw'; const au=document.createElement('div'); au.className='au';
+  if(o.pseudo){ // observation d'un membre : pseudo + photo. Les invités ne sont pas signés.
+    const h=document.createElement('span'); h.style.display='flex'; h.appendChild(avEl(o.pseudo,'',24));
+    const n=document.createElement('span'); n.className='nm'; n.textContent=o.pseudo; au.append(h,n);
+    au.onclick=()=>openProfile(o.uid,o.pseudo);
+    if(o.uid)getProfile(o.uid).then(p=>{if(p&&p.avatar){h.textContent='';h.appendChild(avEl(o.pseudo,p.avatar,24));}});
+  }
+  rw.append(au,likeBtn(o)); ov.append(pl,dt,rw); f.append(im,tp,ov); return f;
+}
+function gpRender(){
+  const pm=new Map();
+  gp.items.forEach(o=>{const k=pkey(o.place)||'-',e=pm.get(k)||{label:o.place.trim()||'Lieu non précisé',n:0}; e.n++; pm.set(k,e);});
+  if(gp.place!=='all'&&!pm.has(gp.place))gp.place='all';
+  const pc=$('gp-places'); pc.textContent='';
+  const chip=(k,l)=>{const b=document.createElement('button');b.textContent=l;if(gp.place===k)b.className='on';b.onclick=()=>{gp.place=k;gpRender();};pc.appendChild(b);};
+  chip('all',`Tous les lieux (${gp.items.length})`); [...pm.entries()].sort((a,b)=>b[1].n-a[1].n).forEach(([k,e])=>chip(k,`${e.label} (${e.n})`));
+  const months=[...new Set(gp.items.map(mkM))].sort().reverse(), sel=$('gp-month'); sel.textContent='';
+  sel.appendChild(new Option('Tous les mois','all')); months.forEach(m=>sel.appendChild(new Option(monthName(m),m)));
+  if(gp.month!=='all'&&!months.includes(gp.month))gp.month='all'; sel.value=gp.month;
+
+  const list=gp.items.filter(o=>(gp.place==='all'||(pkey(o.place)||'-')===gp.place)&&(gp.month==='all'||mkM(o)===gp.month));
+  list.sort(gp.sort==='likes'?(a,b)=>(cnt(b)-cnt(a))||(b.ts-a.ts):(a,b)=>b.ts-a.ts);
+  $('gp-count').textContent=`${list.length} photo${list.length>1?'s':''}`;
+  const groups=new Map();
+  for(const o of list){const k=gp.view==='month'?mkM(o):(pkey(o.place)||'-'); if(!groups.has(k))groups.set(k,[]); groups.get(k).push(o);}
+  const keys=[...groups.keys()].sort(gp.view==='month'?(a,b)=>b.localeCompare(a):(a,b)=>groups.get(b).length-groups.get(a).length);
+  const body=$('gp-body'); body.textContent='';
+  for(const k of keys){
+    const arr=groups.get(k), sec=document.createElement('section'); sec.className='gp-sec';
+    const h=document.createElement('h3'); h.textContent=gp.view==='month'?monthName(k):((pm.get(k)||{}).label||'Lieu non précisé'); h.style.textTransform=gp.view==='month'?'capitalize':'none';
+    const sm=document.createElement('small'); sm.textContent=arr.length+' photo'+(arr.length>1?'s':''); h.appendChild(sm);
+    const mas=document.createElement('div'); mas.className='mas'; arr.forEach(o=>mas.appendChild(gpCard(o))); sec.append(h,mas); body.appendChild(sec);
+  }
+  $('gp-msg').textContent=list.length?'':(gp.busy?'Chargement…':(gp.items.length?'Aucune photo pour ce filtre.':'Aucune photo pour le moment : soyez le premier à en partager une !'));
+  $('gp-more').style.display=(!gp.done&&gp.items.length)?'block':'none';
+}
+function gpSeg(){$('gp-vm').classList.toggle('on',gp.view==='month');$('gp-vp').classList.toggle('on',gp.view==='place');}
+$('gp-vm').onclick=()=>{gp.view='month';gpSeg();gpRender();};
+$('gp-vp').onclick=()=>{gp.view='place';gpSeg();gpRender();};
+$('gp-month').onchange=e=>{gp.month=e.target.value;gpRender();};
+$('gp-sort').onchange=e=>{gp.sort=e.target.value;gpRender();};
+$('gp-more').onclick=()=>gpLoad(false);
+$('gp-close').onclick=()=>{$('gpage').style.display='none';document.body.style.overflow='';};
+function openGallery(){$('gpage').style.display='block';document.body.style.overflow='hidden';if(!gp.items.length&&!gp.done)gpLoad(true);else gpRender();}
+$('gal-btn').onclick=openGallery; $('arch-btn').onclick=openGallery;
 
 async function loadMine(){
   const grid=$('me-grid'), msg=$('me-msg'); grid.innerHTML=''; msg.textContent='Chargement…'; $('me-stats').textContent='';
