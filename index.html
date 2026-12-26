@@ -107,6 +107,10 @@ html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Segoe UI",Ro
 #lb-like .lk{background:#f1f5f9;color:#0f172a}#lb-like .lk.on{color:#ff3d71}
 #gp-msg{text-align:center;color:#94a3b8;padding:30px 20px}
 #gp-more{display:none;margin:0 auto 50px;border:0;border-radius:24px;padding:13px 26px;font-weight:800;font-size:15px;color:#fff;background:var(--cta);cursor:pointer}
+#moving{position:absolute;z-index:1500;left:50%;top:118px;transform:translateX(-50%);display:none;padding:12px 16px;border-radius:16px;text-align:center;font-size:14px;width:min(92vw,420px)}
+#moving button{margin:8px 4px 0;padding:9px 16px;border-radius:20px;border:0;font-weight:700;cursor:pointer}
+.mv{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:1px dashed #cbd5e1;background:#f8fafc;color:#0f172a;border-radius:12px;padding:10px;font-weight:700;font-size:14px;cursor:pointer;margin:0 0 4px}
+.hint{font-size:12px;margin:5px 2px 0}
 .pm.ghost .ph{border-style:dashed;opacity:.8}.pm.ghost .tm{background:#f59e0b}
 /* fenêtres */
 .modal{position:fixed;inset:0;z-index:3000;display:none;align-items:flex-end;justify-content:center;background:rgba(8,12,24,.6);backdrop-filter:blur(4px)}
@@ -146,18 +150,21 @@ html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Segoe UI",Ro
 <div id="chips"></div>
 <div id="placing" class="glass">Touchez la carte à l'endroit exact de votre observation<br>
   <button id="geo" style="background:#fff;color:#0f172a">Ma position</button><button id="pcancel" style="background:transparent;color:#fff;border:1px solid #fff">Annuler</button></div>
+<div id="moving" class="glass">Touchez la carte ou faites glisser le repère<br><button id="mv-ok" style="background:#2e9e4f;color:#fff">Valider la position</button></div>
 <button id="cta"></button>
 
 <div id="gal"><div class="gh"><b>Galerie des observations</b><span style="display:flex;align-items:center;gap:10px"><span id="gsub" style="opacity:.8"></span><button id="arch-btn"></button></span></div><div id="strip"></div></div>
 
 <div id="sheet" class="modal"><div class="box">
   <button class="x" id="sheet-x">&times;</button>
-  <h2>Partagez le ciel</h2>
-  <p class="sub">Déplacez le repère sur la carte si besoin. Publiée immédiatement : visible 12 h sur la carte avec photo (5 h sans). Les photos rejoignent ensuite la galerie photos.</p>
+  <h2 id="sheet-title">Partagez le ciel</h2>
+  <p class="sub">Publiée immédiatement : visible 12 h sur la carte avec photo (5 h sans). Les photos rejoignent ensuite la galerie photos.</p>
+  <button type="button" id="mv-btn" class="mv"></button>
   <form id="f">
-    <label class="drop"><input type="file" id="image" accept="image/*" hidden><span id="drop-t"><i id="drop-ic" style="display:block"></i><b>Ajouter une photo</b><small>Facultatif · vous pouvez aussi publier sans photo</small></span><img id="prev" alt="Aperçu"></label>
+    <label class="drop" id="drop"><input type="file" id="image" accept="image/*" hidden><span id="drop-t"><i id="drop-ic" style="display:block"></i><b>Ajouter une photo</b><small>Facultatif · vous pouvez aussi publier sans photo</small></span><img id="prev" alt="Aperçu"></label>
     <div class="lbl">Que voyez-vous ?</div><div id="types" class="types"></div>
-    <input id="place" placeholder="Lieu (ex. Dourgne)" maxlength="100" required>
+    <input id="place" placeholder="Commune ou lieu (ex. Dourgne)" maxlength="100" required>
+    <div id="place-hint" class="hint"></div>
     <textarea id="details" rows="2" placeholder="Un détail ? (taille des grêlons, rafales, visibilité…)" maxlength="800"></textarea>
     <input type="datetime-local" id="dt" required>
     <p class="who" id="who"></p><button class="go" id="go" type="submit">Publier sur la carte</button>
@@ -236,7 +243,8 @@ html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Segoe UI",Ro
 <div id="lb" class="modal"><div class="box">
   <button class="x" id="lb-x">&times;</button>
   <img id="lb-img" alt="Observation">
-  <div class="info"><span class="tag" id="lb-tag"></span><h3 id="lb-place"></h3><p id="lb-time"></p><div id="lb-by"></div><p id="lb-details"></p><div id="lb-like" style="margin-top:10px"></div><button class="go" id="lb-go" style="display:none">Voir l'endroit sur la carte</button></div>
+  <div class="info"><span class="tag" id="lb-tag"></span><h3 id="lb-place"></h3><p id="lb-time"></p><div id="lb-by"></div><p id="lb-details"></p><div id="lb-like" style="margin-top:10px"></div><button class="go" id="lb-go" style="display:none">Voir l'endroit sur la carte</button>
+    <button class="go" id="lb-edit" style="display:none;background:#0f172a">Modifier (lieu, position, photo)</button></div>
 </div></div>
 <div id="toast"></div>
 <div id="warn"></div>
@@ -265,7 +273,7 @@ html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Segoe UI",Ro
 window.__fbok=true;
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, updateProfile, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
-import { getFirestore, collection, addDoc, onSnapshot, query, where, serverTimestamp, Timestamp, getDocs, orderBy, limit, startAfter, doc, setDoc, getDoc, deleteDoc, writeBatch, increment } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+import { getFirestore, collection, addDoc, onSnapshot, query, where, serverTimestamp, Timestamp, getDocs, orderBy, limit, startAfter, doc, setDoc, getDoc, deleteDoc, writeBatch, increment, updateDoc } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 
 const fbApp = initializeApp({
   apiKey: "AIzaSyC8Oo1BeFUyu3rhxQeKALo06TxQtvBvifg",
@@ -314,7 +322,7 @@ const T = {lever:['sunrise','Lever de soleil','sun'],coucher:['sunset','Coucher 
   pluie:['cloud-rain','Pluie','rain'],pluieIntense:['cloud-rain-wind','Pluie forte','rain'],inondation:['waves','Inondation','rain'],
   neige:['snowflake','Neige','snow'],neigeIntense:['cloud-snow','Neige forte','snow'],verglas:['thermometer','Verglas','snow'],
   ventFaible:['wind','Vent modéré','wind'],ventFort:['wind','Vent fort','wind'],brouillard:['cloud-fog','Brouillard','fog'],brouillardGivrant:['cloud-fog','Brouillard givrant','fog'],degats:['alert','Dégâts','damage']};
-$('logo').innerHTML=ic('cloud-sun');$('cta').innerHTML=ic('camera')+' Poster une observation';$('geo').innerHTML=ic('locate')+' Ma position';$('drop-ic').innerHTML=ic('camera');$('arch-btn').innerHTML=ic('image')+' Galerie photos';$('gal-btn').innerHTML=ic('image')+'<span class="gtxt">Galerie</span>';
+$('logo').innerHTML=ic('cloud-sun');$('cta').innerHTML=ic('camera')+' Poster une observation';$('geo').innerHTML=ic('locate')+' Ma position';$('drop-ic').innerHTML=ic('camera');$('mv-btn').innerHTML=ic('locate')+' Déplacer le repère sur la carte';$('arch-btn').innerHTML=ic('image')+' Galerie photos';$('gal-btn').innerHTML=ic('image')+'<span class="gtxt">Galerie</span>';
 
 const safeImg = s => typeof s==='string' && s.length<1200000 && /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(s) ? s : '';
 const hhmm = ts => new Date(ts).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
@@ -328,7 +336,11 @@ function fbError(err){
   else w.textContent='Chargement impossible : '+((err&&(err.code||err.message))||'erreur inconnue');
   w.style.display='block';
 }
-function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),4500);}
+function toast(m,act){
+  const t=$('toast'); t.textContent=m;
+  if(act){const b=document.createElement('button');b.textContent=act.label;b.style.cssText='margin-left:10px;border:0;border-radius:14px;padding:6px 12px;background:#ff3d71;color:#fff;font-weight:700;cursor:pointer';b.onclick=()=>{t.classList.remove('show');act.fn();};t.appendChild(b);}
+  t.classList.add('show'); clearTimeout(toast.t); toast.t=setTimeout(()=>t.classList.remove('show'),act?10000:4500);
+}
 
 const map = window.map;
 
@@ -391,6 +403,7 @@ function openDetail(o){
   const go=$('lb-go'); go.style.display=(o.archived||o.mine)?'block':'none';
   go.onclick=()=>{ $('lb').style.display='none'; $('arch').style.display='none'; $('acc').style.display='none'; $('gpage').style.display='none'; document.body.style.overflow=''; map.flyTo([o.lat,o.lng],13,{duration:1});
     if(tmp)tmp.remove(); tmp=L.marker([o.lat,o.lng],{icon:mkIcon(o,'new')}).on('click',()=>openDetail(o)).addTo(map); const mine=tmp; setTimeout(()=>mine.remove(),90000); };
+  const ed=$('lb-edit'); ed.style.display=(me&&o.uid&&o.uid===me.uid)?'block':'none'; ed.onclick=()=>startEdit(o);
   $('lb').style.display='flex';
 }
 $('lb-x').onclick=()=>$('lb').style.display='none';
@@ -422,7 +435,8 @@ function mkCard(o,mine){
   if(mine){const d=document.createElement('button');d.className='cdel';d.textContent='Supprimer';
     d.onclick=async ev=>{ev.stopPropagation(); if(!confirm('Supprimer définitivement cette observation ?'))return;
       try{await deleteDoc(doc(db,'observations',o.id));c.remove();toast('Observation supprimée');}catch(err){fbError(err);}};
-    c.appendChild(d);}
+    c.appendChild(d);
+    const ed=document.createElement('button');ed.className='cdel';ed.style.top='34px';ed.style.background='rgba(15,23,42,.92)';ed.textContent='Modifier';ed.onclick=ev=>{ev.stopPropagation();startEdit(o);};c.appendChild(ed);}
   return c;
 }
 async function loadArchive(reset){
@@ -469,7 +483,7 @@ function renderAcc(){
 function updateWho(){
   const w=$('who'); w.textContent='';
   if(me&&me.displayName){w.append('Publié sous le pseudo ');const b=document.createElement('b');b.textContent=me.displayName;w.append(b);}
-  else{w.append(me?'Compte sans pseudo : vous publiez en invité. ':'Vous publiez en invité. ');const a=document.createElement('a');a.href='#';a.textContent=me?'Choisissez un pseudo':'Connectez-vous ou créez un compte';a.onclick=ev=>{ev.preventDefault();openAcc();};w.append(a,' pour signer vos observations et retrouver vos photos.');}
+  else{w.append(me?'Compte sans pseudo : vous publiez en invité. ':'Vous publiez en invité. ');const a=document.createElement('a');a.href='#';a.textContent=me?'Choisissez un pseudo':'Connectez-vous ou créez un compte';a.onclick=ev=>{ev.preventDefault();openAcc();};w.append(a,' pour signer vos observations, pouvoir les modifier ou les déplacer, changer leur photo et retrouver toutes vos photos.');}
 }
 onAuthStateChanged(auth,u=>{me=u;myProf={};renderAcc();updateWho();if(u){loadMyProfile();loadMyLikes();}else{myLikes.clear();repaintLikes();}});
 renderAcc(); updateWho();
@@ -719,10 +733,79 @@ function blocked(text){
   const words=leet.split(/[^a-z]+/).filter(Boolean), joined=words.join('');
   return BAD.some(w=>words.includes(w)||(w.length>=6&&joined.includes(w)));
 }
-let pin=null, imageData='', thumb='', selType='', placing=false, placeEdited=false;
+let pin=null, imageData='', thumb='', selType='', placing=false, placeEdited=false, moving=false, editing=null, findSeq=0, findTimer=null, lastFound='';
 const typesEl=$('types');
-Object.entries(T).forEach(([k,[e,l]])=>{if(k==='pluie')return;const b=document.createElement('button');b.type='button';b.innerHTML=`<i>${ic(e)}</i>${l}`;b.onclick=()=>{selType=k;[...typesEl.children].forEach(x=>x.classList.toggle('on',x===b));};typesEl.appendChild(b);});
-$('place').addEventListener('input',()=>placeEdited=true);
+Object.entries(T).forEach(([k,[e,l]])=>{if(k==='pluie')return;const b=document.createElement('button');b.type='button';b.dataset.k=k;b.innerHTML=`<i>${ic(e)}</i>${l}`;b.onclick=()=>{selType=k;[...typesEl.children].forEach(x=>x.classList.toggle('on',x===b));};typesEl.appendChild(b);});
+/* ----- Nom saisi -> position : le repère va sur la commune tapée ----- */
+const nrm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+function hint(m,ok){const h=$('place-hint');h.textContent=m||'';h.style.color=ok?'#16a34a':'#b45309';}
+async function findCommune(final){
+  if(!pin)return;
+  const raw=$('place').value.trim(), seq=++findSeq;
+  const first=raw.split(/[,;(\/]| - /)[0].trim(), key=nrm(first);
+  if(key.length<3){hint('');return;}
+  hint('Recherche de la commune…',true);
+  const b=map.getBounds().pad(2), vb=[b.getWest(),b.getNorth(),b.getEast(),b.getSouth()].join(',');
+  const base=`https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=8&accept-language=fr&countrycodes=fr&viewbox=${vb}&q=${encodeURIComponent(first)}`;
+  const names=x=>{const a=x.address||{};return [x.name,a.village,a.town,a.city,a.municipality,a.hamlet,a.suburb,a.locality].map(nrm).filter(Boolean);};
+  try{
+    let res=[];
+    for(const extra of ['&featureType=settlement','']){
+      const r=await fetch(base+extra); const data=await r.json(); if(seq!==findSeq)return;
+      res=data.filter(x=>names(x).some(n=>n===key||(final&&key.length>=4&&n.startsWith(key))));
+      res.sort((a,b)=>(names(b).includes(key)?1:0)-(names(a).includes(key)?1:0));
+      if(res.length)break;
+      if(extra==='')break; await new Promise(r=>setTimeout(r,1000)); if(seq!==findSeq)return;
+    }
+    lastFound=raw;
+    if(!res.length){hint("Commune introuvable : touchez la carte ou utilisez « Déplacer le repère ».",false);return;}
+    const x=res[0], a=x.address||{}, name=a.village||a.town||a.city||a.municipality||x.name||first, ll=L.latLng(+x.lat,+x.lon);
+    pin.setLatLng(ll); map.flyTo(ll,Math.max(map.getZoom(),12),{duration:.8});
+    if(first===raw){$('place').value=name;lastFound=name;}
+    placeEdited=true; hint('Repère placé sur '+name+'. Ajustez-le si besoin.',true);
+  }catch(e){console.error(e);hint('');}
+}
+async function settlePlace(){clearTimeout(findTimer);const raw=$('place').value.trim();if(placeEdited&&raw&&raw!==lastFound)await findCommune(true);}
+$('place').addEventListener('input',()=>{placeEdited=true;clearTimeout(findTimer);hint('');findTimer=setTimeout(()=>findCommune(false),1100);});
+$('place').addEventListener('change',()=>{clearTimeout(findTimer);findCommune(true);});
+$('place').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();clearTimeout(findTimer);findCommune(true);}});
+
+/* ----- Déplacer le repère (la fenêtre se masque pour voir la carte) ----- */
+function movePin(ll){if(!pin)return;pin.setLatLng(ll);placeEdited=false;lastFound='';hint('');geocode(ll);}
+$('mv-btn').onclick=()=>{if(!pin)return;moving=true;$('sheet').style.display='none';$('moving').style.display='block';map.flyTo(pin.getLatLng(),Math.max(map.getZoom(),12),{duration:.6});};
+$('mv-ok').onclick=()=>{moving=false;$('moving').style.display='none';$('sheet').style.display='flex';};
+
+/* ----- Modifier une de mes observations ----- */
+const toLocalInput=ts=>{const d=new Date(ts);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16);};
+function startEdit(o){
+  if(!me||!o.uid||o.uid!==me.uid)return;
+  ['lb','acc','prof'].forEach(i=>$(i).style.display='none'); $('gpage').style.display='none'; document.body.style.overflow='';
+  stopPlacing(); if(pin)pin.remove();
+  editing=o;
+  pin=L.marker([o.lat,o.lng],{draggable:true}).addTo(map).on('dragend',()=>movePin(pin.getLatLng()));
+  map.flyTo([o.lat,o.lng],Math.max(map.getZoom(),12),{duration:.8});
+  selType=o.type; [...typesEl.children].forEach(x=>x.classList.toggle('on',x.dataset.k===o.type));
+  $('place').value=o.place; $('details').value=o.details; $('dt').value=toLocalInput(o.ts);
+  placeEdited=true; lastFound=o.place; hint('');
+  $('sheet-title').textContent='Modifier mon observation'; if(o.img){$('prev').src=o.img;$('prev').style.display='block';$('drop-t').style.display='none';}else{$('prev').style.display='none';$('drop-t').style.display='';}
+  $('who').style.display='none'; $('go').textContent='Enregistrer les modifications';
+  $('sheet').style.display='flex';
+}
+async function saveEdit(){
+  const btn=$('go'); btn.disabled=true; btn.textContent='Enregistrement…';
+  try{
+    await settlePlace();
+    const {lat,lng}=pin.getLatLng(), place=$('place').value.trim(), details=$('details').value.trim(), dateTime=$('dt').value;
+    if(blocked(place)||blocked(details)){toast('Votre texte contient des termes non autorisés ou un lien. Merci de le reformuler.');}
+    else{
+      const upd={place,type:selType,details,dateTime,lat,lng}; if(imageData){upd.imageData=imageData;upd.hasPhoto=true;}
+      await updateDoc(doc(db,'observations',editing.id),upd);
+      gp.items=[]; gp.last=null; gp.done=false;
+      closeSheet(false); map.flyTo([lat,lng],Math.max(map.getZoom(),12),{duration:.8}); toast('Observation modifiée.');
+    }
+  }catch(err){console.error(err);toast("Modification impossible (règles Firestore à mettre à jour ?)");}
+  btn.disabled=false; btn.textContent=editing?'Enregistrer les modifications':'Publier sur la carte';
+}
 
 function compress(file,max,q){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>{const s=Math.min(1,max/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*s);c.height=Math.round(i.height*s);c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(i.src);res(c.toDataURL('image/jpeg',q));};i.onerror=rej;i.src=URL.createObjectURL(file);});}
 $('image').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;
@@ -738,23 +821,31 @@ function startPlacing(){placing=true;$('placing').style.display='block';$('cta')
 function stopPlacing(){placing=false;$('placing').style.display='none';$('cta').style.display='';}
 function setPin(ll){
   stopPlacing(); if(pin)pin.remove();
-  pin=L.marker(ll,{draggable:true}).addTo(map).on('dragend',()=>geocode(pin.getLatLng()));
+  pin=L.marker(ll,{draggable:true}).addTo(map).on('dragend',()=>movePin(pin.getLatLng()));
   const n=new Date();n.setMinutes(n.getMinutes()-n.getTimezoneOffset());$('dt').value=n.toISOString().slice(0,16);
-  placeEdited=false;$('place').value='';geocode(ll);$('sheet').style.display='flex';
+  placeEdited=false;lastFound='';hint('');$('place').value='';geocode(ll);$('sheet').style.display='flex';
 }
-function closeSheet(keepPin){$('sheet').style.display='none';if(!keepPin&&pin){pin.remove();pin=null;}}
+function resetForm(){$('f').reset();imageData=thumb='';selType='';$('prev').style.display='none';$('drop-t').style.display='';[...typesEl.children].forEach(x=>x.classList.remove('on'));hint('');}
+function closeSheet(keepPin){
+  $('sheet').style.display='none'; moving=false; $('moving').style.display='none';
+  if(editing){editing=null;resetForm();}
+  $('sheet-title').textContent='Partagez le ciel'; $('drop').style.display=''; $('who').style.display=''; $('go').textContent='Publier sur la carte';
+  if(!keepPin&&pin){pin.remove();pin=null;}
+}
 $('cta').onclick=startPlacing;
 $('pcancel').onclick=stopPlacing;
 $('geo').onclick=()=>navigator.geolocation?navigator.geolocation.getCurrentPosition(p=>{const ll=L.latLng(p.coords.latitude,p.coords.longitude);map.setView(ll,13);setPin(ll);},()=>toast('Position indisponible : touchez la carte à la place'),{timeout:8000}):toast('Géolocalisation non supportée');
-map.on('click',e=>setPin(e.latlng));
+map.on('click',e=>{if(moving)movePin(e.latlng);else setPin(e.latlng);});
 $('sheet-x').onclick=()=>closeSheet(false);
 $('sheet').onclick=e=>{if(e.target===$('sheet'))closeSheet(false);};
 
 $('f').addEventListener('submit',async e=>{
   e.preventDefault();
   if(!selType)return toast('Choisissez ce que vous observez');
+  if(editing)return saveEdit();
   const btn=$('go');btn.disabled=true;btn.textContent='Envoi…';
   try{
+    await settlePlace();
     const {lat,lng}=pin.getLatLng(), place=$('place').value.trim(), details=$('details').value.trim(), dateTime=$('dt').value;
     if(blocked(place)||blocked(details)){toast('Votre texte contient des termes non autorisés ou un lien. Merci de le reformuler.');btn.disabled=false;btn.textContent='Publier sur la carte';return;}
     let last=0;try{last=+localStorage.getItem('meteo_last')||0;}catch{}
@@ -764,7 +855,7 @@ $('f').addEventListener('submit',async e=>{
     map.flyTo([lat,lng],Math.max(map.getZoom(),11),{duration:.8});
     e.target.reset();imageData=thumb='';selType='';$('prev').style.display='none';$('drop-t').style.display='';[...typesEl.children].forEach(x=>x.classList.remove('on'));
     closeSheet(false);
-    toast('Merci ! Votre observation est publiée sur la carte.');
+    toast(me&&me.displayName?'Merci ! Votre observation est publiée sur la carte.':'Merci ! Observation publiée. Avec un compte, vous pourrez la modifier, la déplacer et changer sa photo.',me&&me.displayName?undefined:{label:'Créer un compte',fn:()=>{setTab(true);openAcc();}});
   }catch(err){console.error(err);toast("Oups, l'envoi a échoué. Réessayez !");}
   btn.disabled=false;btn.textContent='Publier sur la carte';
 });
